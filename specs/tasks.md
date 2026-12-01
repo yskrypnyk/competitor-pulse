@@ -109,12 +109,12 @@ Version control is a manual task. Each review stop is a suitable point for a com
 
 ## Step 7. Retention and status
 
-- [ ] **T7.1 Retention job (R7.2, R7.3, R11.9, plan 3.5).**
+- [x] **T7.1 Retention job (R7.2, R7.3, R11.9, plan 3.5).**
   - Tests (integration, fake clock): the job removes old snapshots and old usage records. The last listing and the listed flag stay. The job removes an unused old listing. `last_polled_at`, `last_status` and `last_changed_at` become `null` when they are older than the limit.
   - Mixed ages: the last change is older than the limit, and a newer snapshot with no change stays. Then `last_changed_at` becomes `null`, and `last_polled_at` and `last_status` keep their values.
   - A listing that no snapshot uses stays if it is the last listing of a competitor. The next poll still compares with it.
   - Groups: with a group size of 2 and five old snapshots, the job removes all five.
-- [ ] **T7.2 `GET /api/status` (R8.8).**
+- [x] **T7.2 `GET /api/status` (R8.8).**
   - Tests: `dueCount` and `lagSeconds` with late competitors and with none. `callsToday` and `dailyCap`.
 
 **Review stop 7.**

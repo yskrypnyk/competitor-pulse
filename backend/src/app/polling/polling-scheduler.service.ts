@@ -64,6 +64,11 @@ export class PollingScheduler implements OnApplicationBootstrap, OnModuleDestroy
     return this.inProgress.size;
   }
 
+  /** The internal identities of the competitors with a poll in progress (R2.10, R8.8). */
+  competitorsInProgress(): string[] {
+    return [...this.inProgress.keys()];
+  }
+
   /** Starts the loop. It does nothing if the loop runs. */
   start(): void {
     if (this.stopper !== null) {
@@ -117,7 +122,7 @@ export class PollingScheduler implements OnApplicationBootstrap, OnModuleDestroy
 
     const competitor = await findNextDueCompetitor(
       { knex: this.knex },
-      { now: this.clock.now(), inProgress: [...this.inProgress.keys()] },
+      { now: this.clock.now(), inProgress: this.competitorsInProgress() },
     );
     if (competitor === null) {
       return false;

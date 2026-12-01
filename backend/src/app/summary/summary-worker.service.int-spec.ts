@@ -402,20 +402,108 @@ describe('SummaryWorker (R6.3 to R6.5, R6.10 to R6.13, R6.20 to R6.24)', () => {
       expect((await snapshot(second))?.summary_status).toBe('CAP_REACHED');
       expect(server.requests).toHaveLength(1);
     });
+
+    it('fails the attempt with ERROR when the usage record cannot be stored, and sends no request (R6.13a)', async () => {
+      const competitorId = await track('acme-crm');
+      const id = await store(competitorId, 0);
+      // Each new usage record breaks this rule, so its insert fails. Old rows are not checked.
+      await app.knex.raw(
+        'ALTER TABLE llm_usage ADD CONSTRAINT llm_usage_refuse_insert CHECK (item_count < 0) NOT VALID',
+      );
+
+      expect(await worker.runPass()).toBe(true);
+
+      expect(server.requests).toEqual([]);
+      expect(await snapshot(id)).toMatchObject({
+        summary_status: 'PENDING',
+        summary_error: null,
+        summary_attempts: 1,
+        summary_retry_at: at(2000),
+      });
+      expect(errorLog).toHaveBeenCalledTimes(1);
+    });
   });
 
   describe('failures of the summary work (R3.6)', () => {
-    it('does not change the snapshot when the connector throws, and the next pass works', async () => {
+    it('fails the attempt with ERROR when the connector throws, and keeps the changes (R6.13a, R3.6)', async () => {
       const competitorId = await track('acme-crm');
       const id = await store(competitorId, 0);
-      const before = await snapshot(id);
       llm.enqueue(new Error('the connector failed'));
 
-      await expect(worker.runPass()).rejects.toThrow('the connector failed');
-      expect(await snapshot(id)).toEqual(before);
-
       expect(await worker.runPass()).toBe(true);
-      expect((await snapshot(id))?.summary_status).toBe('READY');
+
+      expect(await snapshot(id)).toMatchObject({
+        status: 'OK',
+        changed: true,
+        changes: PRICE_CHANGE,
+        summary_status: 'PENDING',
+        summary_error: null,
+        summary_attempts: 1,
+        summary_retry_at: at(2000),
+      });
+      expect(errorLog).toHaveBeenCalledTimes(1);
+    });
+
+    it('gives FAILED with ERROR after LLM_MAX_ATTEMPTS calls that throw (R6.13a, R6.20)', async () => {
+      const competitorId = await track('acme-crm');
+      const id = await store(competitorId, 0);
+      llm.enqueue(new Error('one'), new Error('two'), new Error('three'));
+
+      await worker.runPass();
+      await app.clock.advance(2000);
+      await worker.runPass();
+      expect(await snapshot(id)).toMatchObject({
+        summary_status: 'PENDING',
+        summary_attempts: 2,
+        summary_retry_at: at(2000 + 4000),
+      });
+      await app.clock.advance(4000);
+      await worker.runPass();
+
+      expect(await snapshot(id)).toMatchObject({
+        summary_status: 'FAILED',
+        summary_error: 'ERROR',
+        summary_attempts: 3,
+        summary_retry_at: null,
+        changes: PRICE_CHANGE,
+      });
+      await app.clock.advance(60_000);
+      expect(await worker.runPass()).toBe(false);
+      expect(llm.calls).toHaveLength(3);
+    });
+
+    it('continues the loop after calls that throw, and summarises the next snapshot (R6.13a)', async () => {
+      const competitorId = await track('acme-crm');
+      const broken = await store(competitorId, 0);
+      llm.enqueue(new Error('one'), new Error('two'), new Error('three'));
+
+      worker.start();
+      await waitFor(
+        async () => (await snapshot(broken))?.summary_attempts === 1,
+        'the first failed attempt',
+      );
+      await waitFor(() => app.clock.pendingSleeps === 1, 'the wait of the worker');
+      await app.clock.advance(5000);
+      await waitFor(
+        async () => (await snapshot(broken))?.summary_attempts === 2,
+        'the second failed attempt',
+      );
+      await waitFor(() => app.clock.pendingSleeps === 1, 'the wait of the worker');
+      await app.clock.advance(5000);
+      await waitFor(
+        async () => (await snapshot(broken))?.summary_status === 'FAILED',
+        'the last failed attempt',
+      );
+
+      const next = await store(competitorId, 1000);
+      await waitFor(() => app.clock.pendingSleeps === 1, 'the wait of the worker');
+      await app.clock.advance(5000);
+      await waitFor(
+        async () => (await snapshot(next))?.summary_status === 'READY',
+        'the summary of the next snapshot',
+      );
+      expect((await snapshot(broken))?.summary_error).toBe('ERROR');
+      expect(llm.calls).toHaveLength(4);
     });
 
     it('ignores the summary of a snapshot that the user removed during the call (R1.20a)', async () => {
@@ -430,6 +518,21 @@ describe('SummaryWorker (R6.3 to R6.5, R6.10 to R6.13, R6.20 to R6.24)', () => {
 
       await expect(pass).resolves.toBe(true);
       expect(await app.knex('snapshots').select()).toEqual([]);
+    });
+
+    it('ignores the result for a snapshot that the retention job removed during the call (R7.2)', async () => {
+      const competitorId = await track('acme-crm');
+      const id = await store(competitorId, 0);
+      const held = llm.hold();
+      const pass = worker.runPass();
+      await held.arrived;
+
+      await app.knex('snapshots').where({ id }).delete();
+      held.release(failure('TIMEOUT'));
+
+      await expect(pass).resolves.toBe(true);
+      expect(await app.knex('snapshots').select()).toEqual([]);
+      expect(await app.knex('competitors').where({ id: competitorId }).first()).toBeDefined();
     });
   });
 

@@ -242,6 +242,7 @@ Facts about the provided source, from its README and its code:
 | `INVALID_RESPONSE` | The HTTP status is `200`, and `choices[0].message.content` is not a string with one or more characters. |
 
 - **R6.13** If the call ends with an error, the attempt fails with that error for each snapshot in the batch.
+- **R6.13a** If the connector stops with an error that R6.12 does not name, the attempt fails with `ERROR` for each snapshot in the batch. Thus R6.20 applies, and such an error cannot cause attempts with no limit.
 - **R6.14** If `LLM_BATCH_SIZE` is 1, the answer text is the summary text of the one snapshot in the batch.
 - **R6.15** If `LLM_BATCH_SIZE` is more than 1, the request tells the LLM to answer with JSON in this format. This rule also applies to a batch with one snapshot.
 
@@ -509,8 +510,8 @@ The brief gives four production numbers. They do not agree.
 - Currencies whose smallest unit is not 1/100. `amountCents` always multiplies the amount by 100.
 - Billing periods other than the four in R4.3, and prices with no period. Such a price is not a parsed price (R4.6).
 - An LLM that parses a price when R4.4 finds no parts. The design: one LLM call for each different `originalText`, a stored answer for later polls, and R4.6 if the answer is not valid. The provided source sends no such price.
-- Styling.
 - A source with a rate limit for each id. If such a source answers `429` to one competitor at each request, that competitor stays first in the order of R2.3 and delays the other competitors. The provided source has one limit for all ids.
+- Styling.
 
 ## 6. Open questions
 

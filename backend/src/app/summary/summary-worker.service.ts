@@ -9,7 +9,11 @@ import type { Knex } from 'knex';
 import { LlmOperation, SummaryError, SummaryStatus } from '../../domain/enums';
 import { APP_CONFIG, type AppConfig } from '../../domain/interfaces/app-config.interface';
 import { CLOCK, type Clock } from '../../domain/interfaces/clock.interface';
-import { LLM_CONNECTOR, type LlmConnector } from '../../domain/interfaces/llm-connector.interface';
+import {
+  LLM_CONNECTOR,
+  type LlmAnswer,
+  type LlmConnector,
+} from '../../domain/interfaces/llm-connector.interface';
 import { buildSummaryRequest } from '../../domain/summary/build-summary-request';
 import { nextAttempt } from '../../domain/summary/next-attempt';
 import { parseSummaryAnswer } from '../../domain/summary/parse-summary-answer';
@@ -113,10 +117,18 @@ export class SummaryWorker implements OnApplicationBootstrap, OnModuleDestroy {
     }
 
     const request = buildSummaryRequest(batch, this.config.llmBatchSize);
-    const answer = await this.llm.complete(
-      { operation: LlmOperation.CHANGE_SUMMARY, ...request, itemCount: batch.length },
-      stop,
-    );
+    let answer: LlmAnswer;
+    try {
+      answer = await this.llm.complete(
+        { operation: LlmOperation.CHANGE_SUMMARY, ...request, itemCount: batch.length },
+        stop,
+      );
+    } catch (error) {
+      // R6.13a: an error that R6.12 does not name, for example a usage record that the
+      // connector cannot store. It is a failed attempt, so R6.20 gives it a limit.
+      this.logger.error('An LLM call stopped with an error that has no name in R6.12', error);
+      answer = { ok: false, error: SummaryError.ERROR };
+    }
     if (stop?.aborted === true) {
       // R6.24: the call did not end, so it is not an attempt.
       return true;

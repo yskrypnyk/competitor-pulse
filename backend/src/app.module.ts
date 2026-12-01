@@ -2,6 +2,7 @@ import { type DynamicModule, Module } from '@nestjs/common';
 import { ApiModule } from './api/api.module';
 import { BACKGROUND_WORK, type BackgroundWorkOptions } from './app/background-work';
 import { PollingModule } from './app/polling/polling.module';
+import { RetentionModule } from './app/retention/retention.module';
 import { SummaryModule } from './app/summary/summary.module';
 import type { AppConfig } from './domain/interfaces/app-config.interface';
 import { ClockModule } from './infra/clock/clock.module';
@@ -31,6 +32,7 @@ export class AppModule {
         KnexModule,
         PollingModule,
         SummaryModule,
+        RetentionModule,
         ApiModule,
       ],
       providers: [{ provide: BACKGROUND_WORK, useValue: options }],

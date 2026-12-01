@@ -60,11 +60,11 @@ Version control is a manual task. Each review stop is a suitable point for a com
 
 ## Step 4. Tracking API
 
-- [ ] **T4.1 `POST /api/competitors` (R1.1 to R1.8, R8.3).**
+- [x] **T4.1 `POST /api/competitors` (R1.1 to R1.8, R8.3).**
   - Tests (integration): `201` with `{ id }`. `400` for an invalid id. `409` for a second add. The new row has state `ACTIVE`, a due time equal to its creation time, and a new internal identity.
-- [ ] **T4.2 `GET /api/competitors` (R8.1, R8.2).**
+- [x] **T4.2 `GET /api/competitors` (R8.1, R8.2).**
   - Tests: the order by `id`. The `null` values before the first poll. `changedInLast24h` at 23 hours 59 minutes and at 24 hours 1 minute, with the fake clock.
-- [ ] **T4.3 `DELETE /api/competitors/:id` (R1.17 to R1.19, R1.21, R8.4).**
+- [x] **T4.3 `DELETE /api/competitors/:id` (R1.17 to R1.19, R1.21, R8.4).**
   - Tests: `204` and the row is not in the list. `404` for an unknown id. A second add of the same id gives a new internal identity and no snapshots.
 
 **Review stop 4.**

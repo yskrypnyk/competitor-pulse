@@ -6,6 +6,7 @@
 export * from './availability.enum';
 export * from './change-field.enum';
 export * from './competitor-state.enum';
+export * from './error-kind.enum';
 export * from './llm-operation.enum';
 export * from './llm-result.enum';
 export * from './poll-error.enum';

@@ -52,6 +52,11 @@ services:
       LLM_MAX_ATTEMPTS: ${LLM_MAX_ATTEMPTS:-3}
       LLM_BATCH_SIZE: ${LLM_BATCH_SIZE:-1}
       LLM_DAILY_CAP: ${LLM_DAILY_CAP:-2000}
+      LLM_CAP_WAIT_HOURS: ${LLM_CAP_WAIT_HOURS:-48}
+      # An empty value takes the value of POLL_INTERVAL_SECONDS (R2.1c).
+      QUIET_POLL_INTERVAL_SECONDS: ${QUIET_POLL_INTERVAL_SECONDS:-}
+      QUIET_AFTER_HOURS: ${QUIET_AFTER_HOURS:-24}
+      RETENTION_DAYS: ${RETENTION_DAYS:-90}
     ports:
       - '3000:3000'
     depends_on:
@@ -60,6 +65,17 @@ services:
       listing-source:
         condition: service_started
       mock-llm:
+        condition: service_started
+
+  # The React frontend. nginx serves the built files and sends `/api` to `backend`.
+  frontend:
+    build:
+      context: .
+      dockerfile: frontend/Dockerfile
+    ports:
+      - '8080:80'
+    depends_on:
+      backend:
         condition: service_started
 
   # The provided source, with no changes. The port is open on the host for its `/control` endpoints.

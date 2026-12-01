@@ -137,16 +137,16 @@ Version control is a manual task. Each review stop is a suitable point for a com
 
 ## Step 9. First complete milestone
 
-- [ ] **T9.1 Compose, part 4 (R10.1, R10.5, R10.6).** Add `frontend` with nginx. `.env.example` with all variables.
-- [ ] **T9.2 Acceptance tests (R10.7, R10.8).** The six tests, with the fake source and the fake connector.
+- [x] **T9.1 Compose, part 4 (R10.1, R10.5, R10.6).** Add `frontend` with nginx. `.env.example` with all variables.
+- [x] **T9.2 Acceptance tests (R10.7, R10.8).** The six tests, with the fake source and the fake connector.
   1. A price decrease.
   2. A listing that goes to `NOT_LISTED` and comes back.
   3. A free price.
   4. A price for each seat.
   5. A `429`: no snapshot, a delay for all competitors, then polling continues.
   6. An LLM timeout, and a daily count at the cap: the API still gives the snapshot, its change list and the reason for no summary. Polling continues.
-- [ ] **T9.3 README, first version.** How to run. Which LLM, and how to set a different one. How to set a different source. The main decisions and the alternatives. What is not in the build. The production numbers. The AI tools, and one place where the author changed an AI proposal.
-- [ ] **T9.4 Manual check of the full system.** `docker compose up` from an empty state. Add, list, remove. A price change, a listing that goes and comes back, a failed poll, a failed summary. All visible in the two views.
+- [x] **T9.3 README, first version.** How to run. Which LLM, and how to set a different one. How to set a different source. The main decisions and the alternatives. What is not in the build. The production numbers. The AI tools, and one place where the author changed an AI proposal.
+- [x] **T9.4 Manual check of the full system.** `docker compose up` from an empty state. Add, list, remove. A price change, a listing that goes and comes back, a failed poll, a failed summary. All visible in the two views.
 
 - [ ] **T9.5 Repository (manual task).** Create the GitHub repository. Push the code. Make sure that the repository is open to its readers.
 

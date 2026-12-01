@@ -10,6 +10,7 @@ import type {
   SummaryError,
   SummaryStatus,
 } from '../../../domain/enums';
+import type { PriceDetail } from '../../../domain/value-objects/price-detail.value-object';
 
 /**
  * The row types of the four tables (plan section 4).
@@ -63,20 +64,12 @@ export interface ChangeEntryJson {
   to: string;
 }
 
-/** The price detail in a `partial_listing` value (R4.3). */
-export interface PriceDetailJson {
-  originalText: string;
-  amountCents: number | null;
-  currency: string | null;
-  period: PricePeriod | null;
-}
-
 /** The fields of an `INCOMPLETE` snapshot. A field that is not a present field is `null` (R3.1). */
 export interface PartialListingJson {
   title: string | null;
   tagline: string | null;
   description: string | null;
-  price: PriceDetailJson | null;
+  price: PriceDetail | null;
 }
 
 /** One poll. */

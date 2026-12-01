@@ -34,15 +34,15 @@ Version control is a manual task. Each review stop is a suitable point for a com
 
 ## Step 2. Domain: id, text, price
 
-- [ ] **T2.1 `validateCompetitorId` (R1.2 to R1.4).**
+- [x] **T2.1 `validateCompetitorId` (R1.2 to R1.4).**
   - Tests, valid: whitespace at the ends, a valid id, 64 characters. Tests, not valid: an uppercase letter, an empty text, 65 characters, a first character that is `-`, a value that is not a string.
-- [ ] **T2.2 `normaliseText` (R4.2).**
+- [x] **T2.2 `normaliseText` (R4.2).**
   - Tests: `&amp;`, `&nbsp;`, two spaces, a line end, spaces at the ends, a number, `null`, a missing value, an empty text, a text of spaces only.
-- [ ] **T2.3 `parsePrice` (R4.3 to R4.7, R4.6a).**
+- [x] **T2.3 `parsePrice` (R4.3 to R4.7, R4.6a).**
   - Tests, as a table: the four formats of one price give the same detail. The four periods. `€`, `£` and a three-letter code. `1,299.50`. `19.5` and `19.50`. `Free`, `FREE`, `Free forever`, `$0/mo`, `$0`. Not parsed: `Free trial, then $29/mo`, `From $29/mo`, `$29/week`, `$29`, `Contact us`, three decimals. The amount `21474836.47` is a parsed price with 2,147,483,647 cents. The amount `21474836.48` is not a parsed price.
-- [ ] **T2.4 `formatPrice` (R4.8).**
+- [x] **T2.4 `formatPrice` (R4.8).**
   - Tests: `$29/mo`, `€19.50/yr`, `£8/seat/mo`, `$90/seat/yr`, `CHF 29/mo`, `Free`, and a price that is not parsed.
-- [ ] **T2.5 `pricesEqual` and `textsEqual` (R4.9 to R4.12).**
+- [x] **T2.5 `pricesEqual` and `textsEqual` (R4.9 to R4.12).**
   - Tests: two formats of one price are equal. A parsed price and a price that is not parsed are not equal. Two free prices are equal. A difference in uppercase and lowercase only is equal.
 
 **Review stop 2.**

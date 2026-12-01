@@ -27,6 +27,8 @@ Alternatives that this plan does not use:
 
 ## 2. Repository layout
 
+### 2.1 Top level
+
 ```
 competitor-pulse/
   README.md
@@ -36,30 +38,113 @@ competitor-pulse/
   listing-source/        the provided source, copied without changes
   mock-llm/              the provided mock LLM, copied without changes
   backend/
-    Dockerfile
-    knexfile.ts
-    migrations/
-    src/
-      config/            environment schema (R10.4)
-      db/                Knex provider, row types
-      domain/            pure functions, no input or output
-      source/            HTTP client of the source, rate gate
-      polling/           scheduler loop, poll transaction
-      summaries/         summary worker, request text, answer parser
-      llm/               LLM connector, usage records (R11)
-      retention/         hourly cleanup (R7.2)
-      api/               controllers and DTOs (R8)
-    test/
-      fakes/             fake source server, fake LLM connector, fake clock
-      acceptance/        the tests of R10.8
   frontend/
-    Dockerfile
-    nginx.conf
-    src/
-      api/               typed client, response types
-      views/             CompetitorList, CompetitorTimeline
-      text/              status text and summary text (R9.3, R9.7)
 ```
+
+### 2.2 Backend: four layers
+
+The backend has four layers. Each layer has one folder in `backend/src`.
+
+```
+backend/src/
+  main.ts
+  app.module.ts
+  api/                        HTTP transport
+    common/                   exception filter, validation pipe
+    dto/                      request and response types of the API (R8)
+    competitor.controller.ts
+    snapshot.controller.ts
+    status.controller.ts
+    health.controller.ts
+  app/                        use cases: NestJS modules and services
+    competitor/               add, list, pause, resume, remove
+    polling/                  scheduler loop, poll transaction
+    summary/                  summary worker
+    retention/                hourly cleanup
+    status/                   scheduler lag, LLM calls of the day
+  domain/                     rules of the service: pure TypeScript
+    entities/                 competitor, listing, snapshot, usage record
+    enums/                    one file for each enum, and index.ts
+    value-objects/            price detail, change entry, poll result, summary result
+    interfaces/               ports: clock, source client, LLM connector, repositories
+    competitor/               validate-competitor-id
+    listing/                  normalise-text, parse-price, format-price, listings-equal
+    polling/                  classify-response, decide-change, is-quiet
+    summary/                  initial-summary, build-summary-request, parse-summary-answer, next-attempt
+  infra/                      adapters to the outside
+    config/                   environment schema (R10.4)
+    data/
+      knex/                   knex module, knexfile, table names, migrations/, dal/ (repositories)
+      mappers/                database row to entity, and entity to row
+    source/                   HTTP client of the source, rate gate
+    llm/                      LLM connector, usage recorder (R11)
+    clock/                    system clock
+    utils/                    general helpers that have no rule of the service (for example sleep)
+backend/test/
+  acceptance/                 the tests of R10.8
+  utils/
+    fakers/                   fake source server, fake LLM connector, fake clock
+    database/                 Testcontainers setup
+```
+
+Rules for the layers:
+
+| Layer | Contains | Can import from |
+| --- | --- | --- |
+| `domain` | Entities, enums, value objects, interfaces, and pure functions. No NestJS, no Knex, no `fetch`, no clock. | Nothing outside `domain`. |
+| `app` | One module and its services for each use case. Transactions and loops. | `domain`. It gets `infra` classes through the interfaces in `domain/interfaces`. |
+| `infra` | The implementation of each interface in `domain/interfaces`. | `domain`. |
+| `api` | Controllers and DTOs. No rules of the service. | `app` and `domain`. |
+
+- An ESLint rule (`no-restricted-imports` for each layer folder) fails the linter if a file breaks the "Can import from" column.
+- **Interfaces.** Each interface that two layers share is in `domain/interfaces`, one file for each interface (`clock.interface.ts`). A type that one file uses stays in that file.
+- **Enums.** Each enum is in `domain/enums`, one file for each enum (`poll-status.enum.ts`).
+- **Helpers.** A helper that has a rule of the service is a function in its `domain` folder. A helper with no rule of the service is in `infra/utils`. No other folder has a `utils` or `helpers` file.
+- **Tests.** A unit test is next to its file (`parse-price.spec.ts`). An integration test is next to its file with the suffix `.int-spec.ts`. Only the acceptance tests and the fakers are in `backend/test`.
+
+### 2.3 Frontend: modules
+
+The frontend has one module for each entity. Each module has the same folders.
+
+```
+frontend/src/
+  main.tsx
+  App.tsx                     router
+  pages/                      one thin file for each route
+    CompetitorListPage.tsx
+    CompetitorTimelinePage.tsx
+  modules/
+    Competitor/
+      api/                    requests to /api/competitors
+      queries/                TanStack Query keys and hooks
+      components/             CompetitorList, AddCompetitorForm, StateFilter, CompetitorRow
+      hooks/                  hooks that are not queries
+      constants/              refresh interval, filter options
+      enums/                  competitor state, poll status
+      types/                  one file for each type
+      utils/                  competitor status text (R9.3)
+      index.ts                the public surface of the module
+    Snapshot/
+      api/                    requests to /api/competitors/:id/snapshots
+      queries/
+      components/             Timeline, SnapshotCard, ChangeList, SummaryText
+      constants/              page size, refresh limits (R9.10)
+      enums/                  summary status, summary error
+      types/
+      utils/                  summary text (R9.7), merge of refreshed snapshots (R9.10a)
+      index.ts
+  shared/
+    api/                      HTTP client, API error type
+    components/               components that two modules use
+    utils/                    helpers that two modules use
+```
+
+Rules for the modules:
+
+- A file outside a module imports from the module only through its `index.ts`.
+- A page has no logic. It reads the route and renders components of the modules.
+- A module has only the folders that it needs. An empty folder does not exist.
+- A unit test is next to its file (`summaryText.test.ts`).
 
 ## 3. Architecture
 
@@ -81,7 +166,7 @@ One backend process has four background loops and one HTTP API. All of them shar
 
 ### 3.1 The `domain` folder
 
-All rules that decide something are pure functions. They take values and return values. They do not read the clock, the database or the network. Thus each rule in the spec has a fast unit test.
+All rules that decide something are pure functions in the `domain` folders of section 2.2. They take values and return values. They do not read the clock, the database or the network. Thus each rule in the spec has a fast unit test.
 
 | Function | Requirement |
 | --- | --- |
@@ -127,7 +212,7 @@ Because only this loop makes LLM calls and it makes one at a time (R6.5), the co
 
 ### 3.4 LLM connector
 
-- One class, `LlmConnector`, with one method: `complete({ operation, system, user, itemCount })`. It returns `{ ok: true, text }` or `{ ok: false, error }` (R11.2).
+- The interface `LlmConnector` is in `domain/interfaces`. Its implementation is in `infra/llm`. It has one method: `complete({ operation, system, user, itemCount })`. It returns `{ ok: true, text }` or `{ ok: false, error }` (R11.2).
 - It inserts the usage record, sends the request with `fetch` and a timeout, then updates the record (R11.7).
 - It is the only file that reads `LLM_BASE_URL`, `LLM_API_KEY` and `LLM_MODEL` (R11.3).
 - Tests replace it with `FakeLlmConnector` through NestJS dependency injection (R11.10, R11.11).
@@ -143,7 +228,7 @@ Each hour, in this order (R7.2, R7.3, R11.9):
 
 ### 3.6 Clock
 
-All code gets the current time from an injected `Clock`. Tests use a fake clock. This makes the tests of the due time, the 24 hours, the UTC day and the retry time exact and fast.
+All code gets the current time from an injected `Clock`. The interface is in `domain/interfaces`. The system clock is in `infra/clock`. The fake clock is in `backend/test/utils/fakers`. Tests use a fake clock. This makes the tests of the due time, the 24 hours, the UTC day and the retry time exact and fast.
 
 ## 4. Database schema
 

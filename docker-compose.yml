@@ -1,0 +1,35 @@
+name: competitor-pulse
+
+# The database account of this local system. It is not a secret.
+x-database-url: &database-url postgres://competitorpulse:competitorpulse@db:5432/competitorpulse
+
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: competitorpulse
+      POSTGRES_PASSWORD: competitorpulse
+      POSTGRES_DB: competitorpulse
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready --username competitorpulse --dbname competitorpulse']
+      interval: 2s
+      timeout: 5s
+      retries: 30
+
+  # Applies the database migrations and stops (R10.2).
+  migrate:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    command:
+      ['node_modules/.bin/knex', 'migrate:latest', '--knexfile', 'dist/infra/data/knex/knexfile.js']
+    environment:
+      DATABASE_URL: *database-url
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  db-data:

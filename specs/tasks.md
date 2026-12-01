@@ -17,16 +17,18 @@ Version control is a manual task. Each review stop is a suitable point for a com
 
 ## Step 1. Skeleton, configuration, database
 
-- [ ] **T1.1 Workspace.** pnpm workspace with `backend` and `frontend`. TypeScript strict mode. ESLint and Prettier. Copy the provided source to `listing-source/` and the provided mock LLM to `mock-llm/` with no changes.
-- [ ] **T1.2 Backend skeleton.** NestJS application with `GET /api/health`. Jest configuration for unit tests and for integration tests.
+- [x] **T1.1 Workspace.** pnpm workspace with `backend` and `frontend`. TypeScript strict mode. ESLint and Prettier. Copy the provided source to `listing-source/` and the provided mock LLM to `mock-llm/` with no changes.
+- [x] **T1.2 Backend skeleton.** NestJS application with `GET /api/health`. Jest configuration for unit tests and for integration tests.
   - Test: `GET /api/health` answers `200`.
-- [ ] **T1.3 Configuration schema (R10.4, R10.4a, R2.1c, R6.8).**
+- [x] **T1.3 Configuration schema (R10.4, R10.4a, R2.1c, R6.8).**
   - Tests: each default value. `QUIET_POLL_INTERVAL_SECONDS` takes the value of `POLL_INTERVAL_SECONDS` if it is not set. `LLM_BATCH_SIZE` of 0 and of 6 are not valid. `SOURCE_MAX_RPS` accepts `4.5`. An invalid value gives an error that names the variable.
-- [ ] **T1.4 Database and migrations (plan section 4).** Knex configuration. One migration for the four tables, the `CHECK` constraints and the indexes. This includes the indexes on `snapshots.listing_id` and `competitors.last_listing_id`. Row types in `db/`.
+- [x] **T1.4 Database and migrations (plan section 4).** Knex configuration. One migration for the four tables, the `CHECK` constraints and the indexes. This includes the indexes on `snapshots.listing_id` and `competitors.last_listing_id`. Table names and row types in `infra/data/knex`. Migrations in `infra/data/knex/migrations`.
   - Tests (Testcontainers): the migration applies to an empty database. A second `competitors` row with the same `public_id` fails. The removal of a competitor removes its snapshots and listings.
-- [ ] **T1.5 Compose, part 1 (R10.2).** `db` and `migrate` services. Backend `Dockerfile`.
+- [x] **T1.5 Compose, part 1 (R10.2).** `db` and `migrate` services. Backend `Dockerfile`.
   - Check: `docker compose up migrate` creates the tables.
-- [ ] **T1.6 Clock.** `Clock` interface, system clock, fake clock for tests.
+- [x] **T1.6 Clock.** `Clock` interface in `domain/interfaces`, system clock in `infra/clock`, fake clock in `test/utils/fakers`.
+- [x] **T1.7 Layers (plan 2.2).** Move the files of T1.1 to T1.6 into the four layer folders. Add the ESLint rule for the imports of each layer.
+  - Test: a file in `domain` that imports from `infra` fails the linter. A file in `infra` that imports from `domain` passes.
 
 **Review stop 1.**
 

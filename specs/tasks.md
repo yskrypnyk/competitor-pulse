@@ -49,11 +49,11 @@ Version control is a manual task. Each review stop is a suitable point for a com
 
 ## Step 3. Domain: poll result and change
 
-- [ ] **T3.1 `classifyResponse` (R3.1, R3.2, R4.1).**
+- [x] **T3.1 `classifyResponse` (R3.1, R3.2, R4.1).**
   - Tests, as a table: `200` with four fields. One field missing, empty, `null`, a number. `404`. `500` with JSON. `502` with HTML. `200` with a body that is not JSON. `200` with a JSON list. A timeout. A closed connection. Extra fields and a different field order give the same result.
-- [ ] **T3.2 `decideChange` (R5.1 to R5.5).**
+- [x] **T3.2 `decideChange` (R5.1 to R5.5).**
   - Tests: one test for each of the eight rows of R5.1. A change in two fields gives two entries. A listing that comes back with a new price gives an `availability` entry and a `price` entry. `firstListing` is `true` for row 1 only. `from` and `to` use the text from R4.8.
-- [ ] **T3.3 `initialSummary` (R6.1, R6.2).**
+- [x] **T3.3 `initialSummary` (R6.1, R6.2).**
   - Tests: one test for each of the four rows of R6.1, with the exact sentences.
 
 **Review stop 3.**

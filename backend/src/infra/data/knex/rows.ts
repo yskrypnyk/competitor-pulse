@@ -1,6 +1,5 @@
 import type { Knex } from 'knex';
 import type {
-  ChangeField,
   CompetitorState,
   LlmOperation,
   LlmResult,
@@ -10,7 +9,8 @@ import type {
   SummaryError,
   SummaryStatus,
 } from '../../../domain/enums';
-import type { PriceDetail } from '../../../domain/value-objects/price-detail.value-object';
+import type { ChangeEntry } from '../../../domain/value-objects/change-entry.value-object';
+import type { PartialListing } from '../../../domain/value-objects/partial-listing.value-object';
 
 /**
  * The row types of the four tables (plan section 4).
@@ -57,21 +57,6 @@ export interface ListingRow {
   created_at: Date;
 }
 
-/** One entry of a change list (R5.3). */
-export interface ChangeEntryJson {
-  field: ChangeField;
-  from: string;
-  to: string;
-}
-
-/** The fields of an `INCOMPLETE` snapshot. A field that is not a present field is `null` (R3.1). */
-export interface PartialListingJson {
-  title: string | null;
-  tagline: string | null;
-  description: string | null;
-  price: PriceDetail | null;
-}
-
 /** One poll. */
 export interface SnapshotRow {
   id: string;
@@ -82,10 +67,10 @@ export interface SnapshotRow {
   /** Set for `OK` snapshots. */
   listing_id: string | null;
   /** Set for `INCOMPLETE` snapshots only. */
-  partial_listing: PartialListingJson | null;
+  partial_listing: PartialListing | null;
   changed: boolean;
   first_listing: boolean;
-  changes: ChangeEntryJson[];
+  changes: ChangeEntry[];
   summary: string | null;
   summary_status: SummaryStatus;
   summary_error: SummaryError | null;
@@ -114,7 +99,7 @@ export type JsonbText = string;
  * Makes the value for a write to a `jsonb` column.
  * The `pg` driver sends a JavaScript array as a PostgreSQL array, which is not valid JSON.
  */
-export function toJsonb(value: ChangeEntryJson[] | PartialListingJson): JsonbText {
+export function toJsonb(value: readonly ChangeEntry[] | PartialListing): JsonbText {
   return JSON.stringify(value);
 }
 

@@ -92,17 +92,17 @@ Version control is a manual task. Each review stop is a suitable point for a com
 
 ## Step 6. Summaries
 
-- [ ] **T6.1 LLM connector (R11.1 to R11.9).**
+- [x] **T6.1 LLM connector (R11.1 to R11.9).**
   - Tests (integration, small fake HTTP server): a `200` answer gives the text. A timeout, a `500`, and a content that is not a string give the three errors. One usage record for each call, written before the request, with `result`, `itemCount`, `durationMs` and the token counts.
-- [ ] **T6.2 `buildSummaryRequest` for batch size 1 (R6.9 to R6.9b).**
+- [x] **T6.2 `buildSummaryRequest` for batch size 1 (R6.9 to R6.9b).**
   - Tests: the user text starts with the change list, one line for each entry. The instructions are in the system text only.
-- [ ] **T6.3 `parseSummaryAnswer` for batch size 1 (R6.14, R6.18, R6.19).**
+- [x] **T6.3 `parseSummaryAnswer` for batch size 1 (R6.14, R6.18, R6.19).**
   - Tests: a usable text. Whitespace at the ends. An empty text. 600 and 601 characters.
-- [ ] **T6.4 `nextAttempt` (R6.20).**
+- [x] **T6.4 `nextAttempt` (R6.20).**
   - Tests: attempts 1 and 2 give retry times of 2 and 4 seconds. Attempt 3 gives `FAILED`.
-- [ ] **T6.5 Summary worker (R6.3 to R6.5, R6.10 to R6.13, R6.21 to R6.24).** In this step, `CAP_REACHED` is final.
+- [x] **T6.5 Summary worker (R6.3 to R6.5, R6.10 to R6.13, R6.21 to R6.24).** In this step, `CAP_REACHED` is final.
   - Tests (integration, fake connector, fake clock): a `PENDING` snapshot becomes `READY`. The order is by `fetchedAt`. A timeout sets a retry time, and three failures give `FAILED` with the last error. At the cap, the worker makes no call and sets `CAP_REACHED`. The count is 0 on the next UTC day. Each attempt adds one usage record. Polling stores snapshots while the connector is slow. The worker ignores the summary of a removed snapshot.
-- [ ] **T6.6 Compose, part 3.** Add `mock-llm`.
+- [x] **T6.6 Compose, part 3.** Add `mock-llm`.
   - Check with the real mock: a change gets a summary. The summary has the constant sentence of the mock, and then the first line of the change list (R6.9b). `/control/stats` of the mock does not increase for unchanged polls. `failNext` of 3 gives `FAILED`. `latencyMs` of 20000 gives `FAILED` with `TIMEOUT`, and polling continues.
 
 **Review stop 6.**

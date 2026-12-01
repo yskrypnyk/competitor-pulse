@@ -492,7 +492,7 @@ describe('PollingScheduler', () => {
     });
   });
 
-  describe('an error that the code does not expect', () => {
+  describe('an error that R3.2 does not name (R2.12b)', () => {
     it('does not stop the loop, frees the competitor and moves its due time forward', async () => {
       source.setDefault('broken-crm', LISTING);
       source.setDefault('acme-crm', LISTING);

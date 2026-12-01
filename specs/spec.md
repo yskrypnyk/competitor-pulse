@@ -103,6 +103,7 @@ Reason for R1.17: The brief specifies `DELETE /api/competitors/:id -> 204`. Thus
 - **R2.11** The system does not repeat an `INCOMPLETE` or `FAILED` poll before the next due time.
 - **R2.12** If the system cannot poll all competitors in one interval, the polls start late. The order in R2.3 still applies. The system does not skip a competitor.
 - **R2.12a** A competitor has one due time. Thus a late competitor has one poll that waits. The system does not add a poll for each interval that passed.
+- **R2.12b** If an error that R3.2 does not name stops a poll, the system stores no snapshot. The system sets the due time as in R2.1. Thus one competitor with an error does not stop the polls of the other competitors.
 - **R2.13** The system reads the source address from `SOURCE_BASE_URL`. The system gets listings only through HTTP requests to that address.
 
 ### R3. Poll results
@@ -509,6 +510,7 @@ The brief gives four production numbers. They do not agree.
 - Billing periods other than the four in R4.3, and prices with no period. Such a price is not a parsed price (R4.6).
 - An LLM that parses a price when R4.4 finds no parts. The design: one LLM call for each different `originalText`, a stored answer for later polls, and R4.6 if the answer is not valid. The provided source sends no such price.
 - Styling.
+- A source with a rate limit for each id. If such a source answers `429` to one competitor at each request, that competitor stays first in the order of R2.3 and delays the other competitors. The provided source has one limit for all ids.
 
 ## 6. Open questions
 

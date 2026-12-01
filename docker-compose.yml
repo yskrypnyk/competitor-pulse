@@ -43,12 +43,23 @@ services:
       POLL_INTERVAL_SECONDS: ${POLL_INTERVAL_SECONDS:-60}
       SOURCE_MAX_RPS: ${SOURCE_MAX_RPS:-4}
       SOURCE_TIMEOUT_MS: ${SOURCE_TIMEOUT_MS:-10000}
+      # The provided mock LLM in this network (R10.3, R10.6). To use a different LLM, set these
+      # variables in `.env` (R11.5).
+      LLM_BASE_URL: ${LLM_BASE_URL:-http://mock-llm:4001/v1}
+      LLM_API_KEY: ${LLM_API_KEY:-mock}
+      LLM_MODEL: ${LLM_MODEL:-mock-llm}
+      LLM_TIMEOUT_MS: ${LLM_TIMEOUT_MS:-15000}
+      LLM_MAX_ATTEMPTS: ${LLM_MAX_ATTEMPTS:-3}
+      LLM_BATCH_SIZE: ${LLM_BATCH_SIZE:-1}
+      LLM_DAILY_CAP: ${LLM_DAILY_CAP:-2000}
     ports:
       - '3000:3000'
     depends_on:
       migrate:
         condition: service_completed_successfully
       listing-source:
+        condition: service_started
+      mock-llm:
         condition: service_started
 
   # The provided source, with no changes. The port is open on the host for its `/control` endpoints.
@@ -60,6 +71,16 @@ services:
       - ./listing-source:/app:ro
     ports:
       - '4002:4002'
+
+  # The provided mock LLM, with no changes. The port is open on the host for its `/control` endpoints.
+  mock-llm:
+    image: python:3.13-alpine
+    working_dir: /app
+    command: ['python3', '-u', 'mock-llm-server.py']
+    volumes:
+      - ./mock-llm:/app:ro
+    ports:
+      - '4001:4001'
 
 volumes:
   db-data:

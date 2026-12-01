@@ -185,10 +185,18 @@ All rules that decide something are pure functions in the `domain` folders of se
 
 ### 3.2 Polling
 
-- **Rate gate.** One object holds the earliest time of the next request. Its `acquire` method compares the current time with that time. If the current time is earlier, it sleeps and compares again. If not, it moves the time forward by `1 / SOURCE_MAX_RPS` seconds and returns (R2.4). The comparison and the move have no `await` between them.
+- **Rate gate.** One object holds the earliest time of the next request. It has two methods.
+  - `waitUntilOpen` compares the current time with that time. If the current time is earlier, it sleeps and compares again. It does not move the time.
+  - `tryAcquire` compares the current time with that time and does not sleep. If the current time is earlier, it returns `false`. If not, it moves the time forward by `1 / SOURCE_MAX_RPS` seconds and returns `true` (R2.4). The comparison and the move have no `await` between them.
 - **`429`.** The gate sets its time to the later of two values: its current value, and the current time plus the `Retry-After` time (R2.5, R2.6). Thus a later `429` cannot make an existing wait shorter.
-- **Scheduler loop.** The loop selects the due competitor with the earliest due time that has no poll in progress (R2.2, R2.3, R2.10). If no competitor is due, it sleeps 500 ms. If one is due, the loop calls `acquire` and then sends the request immediately. It does not wait for the answer (R2.9).
-- **Order of these steps.** The database query is before `acquire`, and nothing is between `acquire` and the request. Thus a `429` that arrives during the query still delays the next request.
+- **Scheduler loop.** Each pass of the loop does these steps in this order:
+  1. Call `waitUntilOpen`.
+  2. Select the due competitor with the earliest due time that has no poll in progress (R2.2, R2.3, R2.10). If no competitor is due, sleep 500 ms and start the next pass.
+  3. Call `tryAcquire`. If it returns `false`, a `429` closed the gate during the select. Then start the next pass. The next pass waits and selects again.
+  4. Send the request immediately. Do not wait for the answer (R2.9).
+- **Order of these steps.** Nothing is between `tryAcquire` and the request. This order gives two guarantees.
+  - A `429` that arrives during the select still delays the next request.
+  - After a `429` wait, the loop polls the competitor with the earliest due time first. This is often the competitor that got the `429` (R2.3).
 - **Polls in progress.** A set in memory holds the internal identities with a poll in progress. One backend process makes this sufficient. After a restart the set is empty, which is correct.
 - **Source client.** `fetch` with an `AbortSignal` timeout (R2.8). It returns a typed result: status, body text, or the error kind.
 - **Poll transaction.** One database transaction does all the writes of one poll:

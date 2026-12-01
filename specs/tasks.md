@@ -71,19 +71,21 @@ Version control is a manual task. Each review stop is a suitable point for a com
 
 ## Step 5. Polling
 
-- [ ] **T5.1 Fake source server for tests.** A test can set the next answers for each id and can read the start time of each request.
-- [ ] **T5.2 Source client (R2.8, R2.13).**
+- [x] **T5.1 Fake source server for tests.** A test can set the next answers for each id and can read the start time of each request.
+- [x] **T5.2 Source client (R2.8, R2.13).**
   - Tests: a `200` answer, a `404`, a `500`, a `429` with `Retry-After`, a timeout that stops the request, a closed connection.
-- [ ] **T5.3 Rate gate (R2.4 to R2.6, plan 3.2).**
-  - Tests with the fake clock: two calls of `acquire` are a minimum of `1 / SOURCE_MAX_RPS` seconds apart. A `429` delays the next `acquire`. A second, shorter `429` does not make the wait shorter. A missing header and a header that is not a positive number give 1 second.
-- [ ] **T5.4 Poll transaction (R3.3 to R3.6, R5, R2.1, R1.20a).**
+- [x] **T5.3 Rate gate (R2.4 to R2.6, plan 3.2).**
+  - The gate has two methods: `waitUntilOpen` and `tryAcquire` (plan 3.2).
+  - Tests with the fake clock: two request starts are a minimum of `1 / SOURCE_MAX_RPS` seconds apart. A `429` delays the next request start. `tryAcquire` returns `false` after a `429` that came after `waitUntilOpen`. A second, shorter `429` does not make the wait shorter. A missing header and a header that is not a positive number give 1 second.
+- [x] **T5.4 Poll transaction (R3.3 to R3.6, R5, R2.1, R1.20a).**
   - Tests (integration): a first `OK` poll stores one listing and one snapshot. A second equal poll stores a snapshot that refers to the same listing. A changed poll stores a new listing and a change list. `INCOMPLETE` and `FAILED` polls do not change the last listing. The due time is the start time plus the interval. A result for a removed internal identity stores nothing.
-- [ ] **T5.5 Scheduler loop (R2.2, R2.3, R2.7, R2.9 to R2.12a).**
+- [x] **T5.5 Scheduler loop (R2.2, R2.3, R2.7, R2.9 to R2.12a).**
   - Tests (integration, fake source, fake clock): the system polls competitors in the order of their due times. A slow request does not delay the next poll. One competitor has a maximum of one poll in progress. A `429` makes no snapshot and does not change the due time. A late competitor gets one poll, not one for each interval that passed.
   - Race test (plan 3.2): the loop is in the database query for the next competitor. At that time, a request in progress gets `429` with `Retry-After: 2`. The request for the selected competitor starts only after those 2 seconds.
-- [ ] **T5.6 `GET /api/competitors/:id/snapshots` (R8.5 to R8.7, R5.4).**
+  - Order after a `429` (plan 3.2, R2.3): the competitor that got the `429` has the earliest due time. After the wait, the next request is for that competitor.
+- [x] **T5.6 `GET /api/competitors/:id/snapshots` (R8.5 to R8.7, R5.4).**
   - Tests: newest first. The default `limit`, `limit` of 0 and of 201, `before`, an invalid `before`. `404` for an unknown id. An unchanged snapshot shows the values of the last listing. An `INCOMPLETE` snapshot shows its present fields and `null` for the other fields.
-- [ ] **T5.7 Compose, part 2.** Add `backend` and `listing-source`.
+- [x] **T5.7 Compose, part 2.** Add `backend` and `listing-source`.
   - Check with the real source: add `acme-crm`, see snapshots. Call `/control/advance`, see a change. Set `rateLimitPerSecond` to 1, see that `/control/stats` has few `429` answers and that polling continues.
 
 **Review stop 5.**

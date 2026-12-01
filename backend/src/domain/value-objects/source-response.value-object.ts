@@ -11,6 +11,8 @@ export type SourceResponse =
       readonly status: number;
       /** The full body text. */
       readonly body: string;
+      /** The value of the `Retry-After` header, or `null` if the answer has none (R2.5, R2.6). */
+      readonly retryAfter: string | null;
     }
   | { readonly kind: typeof SourceResponseKind.TIMEOUT }
   | { readonly kind: typeof SourceResponseKind.NETWORK };

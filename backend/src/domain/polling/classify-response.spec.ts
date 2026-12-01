@@ -8,6 +8,7 @@ const answer = (status: number, body: string): SourceResponse => ({
   kind: 'ANSWER',
   status,
   body,
+  retryAfter: null,
 });
 const json = (status: number, value: unknown): SourceResponse =>
   answer(status, JSON.stringify(value));

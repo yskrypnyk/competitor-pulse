@@ -1,5 +1,7 @@
 import { type DynamicModule, Module } from '@nestjs/common';
 import { ApiModule } from './api/api.module';
+import { BACKGROUND_WORK, type BackgroundWorkOptions } from './app/background-work';
+import { PollingModule } from './app/polling/polling.module';
 import type { AppConfig } from './domain/interfaces/app-config.interface';
 import { ClockModule } from './infra/clock/clock.module';
 import { ConfigModule } from './infra/config/config.module';
@@ -11,11 +13,20 @@ import { KnexModule } from './infra/data/knex/knex.module';
  */
 @Module({})
 export class AppModule {
-  /** The caller validates the configuration first, so that an invalid value stops the start. */
-  static forRoot(config: AppConfig): DynamicModule {
+  /**
+   * The caller validates the configuration first, so that an invalid value stops the start.
+   * `options.startBackgroundWork` is `false` in a test that makes each poll itself.
+   */
+  static forRoot(
+    config: AppConfig,
+    options: BackgroundWorkOptions = { startBackgroundWork: true },
+  ): DynamicModule {
     return {
       module: AppModule,
-      imports: [ConfigModule.forRoot(config), ClockModule, KnexModule, ApiModule],
+      global: true,
+      imports: [ConfigModule.forRoot(config), ClockModule, KnexModule, PollingModule, ApiModule],
+      providers: [{ provide: BACKGROUND_WORK, useValue: options }],
+      exports: [BACKGROUND_WORK],
     };
   }
 }

@@ -1,5 +1,5 @@
 import type { Server } from 'node:http';
-import type { INestApplication } from '@nestjs/common';
+import type { INestApplication, Type } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import type { Knex } from 'knex';
 import { configureApp } from '../../../src/api/common/configure-app';
@@ -18,18 +18,25 @@ export interface TestApp {
   /** A second connection to the database of the application, to prepare and to examine rows. */
   readonly knex: Knex;
   readonly clock: FakeClock;
+  /** Gives a service of the application. */
+  get<T>(type: Type<T>): T;
   close(): Promise<void>;
 }
 
 /**
  * Starts the full backend with its own empty database and a fake clock.
+ * By default the background loops do not start, so a test of the API sees no poll that it did
+ * not make. A test of a loop gets the loop with `get` and starts it.
  * `env` sets more environment variables of R10.4.
  */
-export async function createTestApp(env: Record<string, string> = {}): Promise<TestApp> {
+export async function createTestApp(
+  env: Record<string, string> = {},
+  options: { startBackgroundWork: boolean } = { startBackgroundWork: false },
+): Promise<TestApp> {
   const database = await createTestDatabase();
   const clock = new FakeClock(TEST_START_TIME);
   const moduleRef = await Test.createTestingModule({
-    imports: [AppModule.forRoot(loadConfig({ ...env, DATABASE_URL: database.url }))],
+    imports: [AppModule.forRoot(loadConfig({ ...env, DATABASE_URL: database.url }), options)],
   })
     .overrideProvider(CLOCK)
     .useValue(clock)
@@ -41,6 +48,7 @@ export async function createTestApp(env: Record<string, string> = {}): Promise<T
     server: app.getHttpServer(),
     knex: database.knex,
     clock,
+    get: (type) => app.get(type),
     async close(): Promise<void> {
       await app.close();
       await database.destroy();

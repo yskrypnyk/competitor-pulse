@@ -80,7 +80,7 @@ describe('CompetitorController', () => {
     });
 
     it('takes the creation time and the due time from the clock (R1.8)', async () => {
-      app.clock.advance(90_000);
+      await app.clock.advance(90_000);
       const now = app.clock.now();
 
       await add({ id: 'acme-crm' });
@@ -186,7 +186,7 @@ describe('CompetitorController', () => {
       it('answers 409 for a second add, and keeps the first competitor', async () => {
         await add({ id: 'acme-crm' });
         const [first] = await app.knex('competitors').select();
-        app.clock.advance(60_000);
+        await app.clock.advance(60_000);
 
         const response = await add({ id: 'acme-crm' });
 
@@ -292,10 +292,10 @@ describe('CompetitorController', () => {
       const flags = async (): Promise<unknown[]> =>
         recordsOf((await list()).body).map((competitor) => competitor.changedInLast24h);
 
-      app.clock.advance(23 * HOUR + 59 * MINUTE);
+      await app.clock.advance(23 * HOUR + 59 * MINUTE);
       expect(await flags()).toEqual([true]);
 
-      app.clock.advance(2 * MINUTE);
+      await app.clock.advance(2 * MINUTE);
       expect(await flags()).toEqual([false]);
     });
 
@@ -437,7 +437,7 @@ describe('CompetitorController', () => {
       await storeHistory('acme-crm');
       const [first] = await app.knex('competitors').pluck('id');
       await remove('acme-crm');
-      app.clock.advance(60_000);
+      await app.clock.advance(60_000);
       const now = app.clock.now();
 
       const response = await add({ id: 'acme-crm' });

@@ -44,7 +44,7 @@ export default tseslint.config(
       forbiddenLayers: ['app', 'infra', 'api'],
       forbiddenPackages: ['@nestjs/*', 'knex', 'pg', 'zod'],
     },
-    { layer: 'app', forbiddenLayers: ['infra', 'api'], forbiddenPackages: [] },
+    { layer: 'app', forbiddenLayers: ['api'], forbiddenPackages: [] },
     { layer: 'infra', forbiddenLayers: ['app', 'api'], forbiddenPackages: [] },
     { layer: 'api', forbiddenLayers: ['infra'], forbiddenPackages: [] },
   ].map(({ layer, forbiddenLayers, forbiddenPackages }) => ({

@@ -6,8 +6,8 @@ import { ConfigModule } from './infra/config/config.module';
 import { KnexModule } from './infra/data/knex/knex.module';
 
 /**
- * Puts the layers together. The `infra` modules are global, so the `app` services get the
- * clock and the repositories through the tokens of `domain/interfaces`.
+ * Puts the layers together. The `infra` modules are global, so each `app` service gets the
+ * clock and the Knex instance through their tokens.
  */
 @Module({})
 export class AppModule {

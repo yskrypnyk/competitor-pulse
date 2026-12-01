@@ -11,7 +11,7 @@ This file states the design of the system in `spec.md`. The requirement ids (for
 | Backend | Node.js 22, TypeScript (strict), NestJS 11 | The brief prefers TypeScript. NestJS has modules and dependency injection. The tests use dependency injection to replace the LLM connector, the source client and the clock. |
 | Database | PostgreSQL 17 | A real database with transactions and row locks. |
 | Migrations | Knex 3 | The brief names Knex. One command applies all migrations. |
-| Database access | Knex query builder, no ORM | The queries are few and specific. One file holds the row types. |
+| Database access | Knex query builder, no ORM | The queries are few and specific. One file, `knex.tables.ts`, holds the table names and the row types. |
 | Configuration | `zod` schema for the environment variables | R10.4a: an invalid value stops the backend and names the variable. |
 | Backend tests | Jest, Supertest, Testcontainers (PostgreSQL) | Integration tests use a real database, not a mock of it. |
 | Frontend | React 19, Vite, TypeScript, React Router, TanStack Query | TanStack Query gives the 5-second refresh (R9.9) with little code. |
@@ -66,7 +66,7 @@ backend/src/
     entities/                 competitor, listing, snapshot, usage record
     enums/                    one file for each enum, and index.ts
     value-objects/            price detail, change entry, poll result, summary result
-    interfaces/               ports: clock, source client, LLM connector, repositories
+    interfaces/               ports: clock, source client, LLM connector
     competitor/               validate-competitor-id
     listing/                  normalise-text, parse-price, format-price, listings-equal
     polling/                  classify-response, decide-change, is-quiet
@@ -74,7 +74,8 @@ backend/src/
   infra/                      adapters to the outside
     config/                   environment schema (R10.4)
     data/
-      knex/                   knex module, knexfile, table names, migrations/, dal/ (repositories)
+      knex/                   knex module, knexfile, knex.tables.ts (table names and row types), migrations/
+        dal/                  query functions: one folder for each table, one function for each file
       mappers/                database row to entity, and entity to row
     source/                   HTTP client of the source, rate gate
     llm/                      LLM connector, usage recorder (R11)
@@ -92,12 +93,13 @@ Rules for the layers:
 | Layer | Contains | Can import from |
 | --- | --- | --- |
 | `domain` | Entities, enums, value objects, interfaces, and pure functions. No NestJS, no Knex, no `fetch`, no clock. | Nothing outside `domain`. |
-| `app` | One module and its services for each use case. Transactions and loops. | `domain`. It gets `infra` classes through the interfaces in `domain/interfaces`. |
-| `infra` | The implementation of each interface in `domain/interfaces`. | `domain`. |
+| `app` | One module and its services for each use case. Transactions and loops. | `domain` and `infra`. A service calls the query functions in `infra/data/knex/dal` directly. |
+| `infra` | The query functions of the database, and the implementation of each interface in `domain/interfaces`. | `domain`. |
 | `api` | Controllers and DTOs. No rules of the service. | `app` and `domain`. |
 
 - An ESLint rule (`no-restricted-imports` for each layer folder) fails the linter if a file breaks the "Can import from" column.
-- **Interfaces.** Each interface that two layers share is in `domain/interfaces`, one file for each interface (`clock.interface.ts`). A type that one file uses stays in that file.
+- **Interfaces.** An interface in `domain/interfaces` is for a part that a test replaces with a fake: the clock, the source client and the LLM connector. One file for each interface (`clock.interface.ts`). A type that one file uses stays in that file.
+- **Database access.** There is no repository interface and no repository class. A query function has the signature `fn(services: { knex }, params)`. The `knex` value is the Knex instance or a transaction, so one transaction can call many query functions. A service injects the Knex instance and calls the functions. Tests use a real PostgreSQL, not a fake of these functions.
 - **Enums.** Each enum is in `domain/enums`, one file for each enum (`poll-status.enum.ts`).
 - **Helpers.** A helper that has a rule of the service is a function in its `domain` folder. A helper with no rule of the service is in `infra/utils`. No other folder has a `utils` or `helpers` file.
 - **Tests.** A unit test is next to its file (`parse-price.spec.ts`). An integration test is next to its file with the suffix `.int-spec.ts`. Only the acceptance tests and the fakers are in `backend/test`.

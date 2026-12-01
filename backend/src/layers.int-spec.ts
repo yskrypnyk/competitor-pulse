@@ -74,6 +74,7 @@ describe('layer rule of the linter (plan section 2.2)', () => {
     ['domain', './../infra/config/config', 'infra'],
     ['domain', '../api/health.controller', 'api'],
     ['infra', '../api/health.controller', 'api'],
+    ['app', '../api/health.controller', 'api'],
     ['api', '../infra/config/config', 'infra'],
   ])('a file in %s that imports %s fails', async (layer, specifier, forbidden) => {
     const messages = await layerMessages(layer, importOf(specifier));
@@ -95,6 +96,9 @@ describe('layer rule of the linter (plan section 2.2)', () => {
     ['infra', '../domain/interfaces/clock.interface'],
     ['infra', './clock/system-clock'],
     ['api', '../domain/enums'],
+    ['api', '../app/competitor/competitor.service'],
+    ['app', '../infra/data/knex/dal/competitor/add-competitor'],
+    ['app', '../domain/enums'],
     ['domain', './enums'],
   ])('a file in %s that imports %s passes', async (layer, specifier) => {
     expect(await layerMessages(layer, importOf(specifier))).toEqual([]);

@@ -1,6 +1,6 @@
 import type { Competitor } from '../../../domain/entities/competitor.entity';
-import type { NewCompetitor } from '../../../domain/interfaces/competitor-repository.interface';
-import type { CompetitorInsert, CompetitorRow } from '../knex/rows';
+import type { NewCompetitor } from '../../../domain/value-objects/new-competitor.value-object';
+import type { CompetitorInsert, CompetitorRow } from '../knex/knex.tables';
 
 /** Makes the competitor entity from a row of the `competitors` table. */
 export function toCompetitor(row: CompetitorRow): Competitor {

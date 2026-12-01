@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import knex, { type Knex } from 'knex';
 import { buildKnexConfig } from '../../../src/infra/data/knex/knex-config';
-import '../../../src/infra/data/knex/rows';
+import '../../../src/infra/data/knex/knex.tables';
 import { ADMIN_URL_VARIABLE } from './test-globals';
 
 export interface TestDatabase {

@@ -12,8 +12,18 @@ import type {
 import type { ChangeEntry } from '../../../domain/value-objects/change-entry.value-object';
 import type { PartialListing } from '../../../domain/value-objects/partial-listing.value-object';
 
+/** The names of the four tables (plan section 4). */
+export const TableName = {
+  COMPETITORS: 'competitors',
+  LISTINGS: 'listings',
+  SNAPSHOTS: 'snapshots',
+  LLM_USAGE: 'llm_usage',
+} as const;
+
+export type TableName = (typeof TableName)[keyof typeof TableName];
+
 /**
- * The row types of the four tables (plan section 4).
+ * The row types of the four tables.
  *
  * How the `pg` driver gives the column types:
  * - `timestamptz` is a `Date`.

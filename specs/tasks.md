@@ -121,14 +121,14 @@ Version control is a manual task. Each review stop is a suitable point for a com
 
 ## Step 8. Frontend
 
-- [ ] **T8.1 Frontend skeleton.** Vite, React, React Router with the two routes, TanStack Query, typed API client.
-- [ ] **T8.2 Text functions (R9.3, R9.7).**
+- [x] **T8.1 Frontend skeleton.** Vite, React, React Router with the two routes, TanStack Query, typed API client.
+- [x] **T8.2 Text functions (R9.3, R9.7).**
   - Tests: one test for each row of the two tables.
-- [ ] **T8.3 Competitor list view (R9.1b, R9.2, R9.4, R9.5 without pause).** In this step, each competitor has a `Remove` control with a confirmation.
+- [x] **T8.3 Competitor list view (R9.1b, R9.2, R9.4, R9.5 without pause).** In this step, each competitor has a `Remove` control with a confirmation.
   - Tests: the list shows the status text and `Changed in last 24h`. A `400` and a `409` show their messages. The remove request goes out only after the confirmation.
-- [ ] **T8.4 Timeline view (R9.6 to R9.8).**
+- [x] **T8.4 Timeline view (R9.6 to R9.8).**
   - Tests: the fields, the change list and the summary text of each snapshot. `Load more` sends `before` with the oldest `fetchedAt`.
-- [ ] **T8.5 Refresh (R9.9 to R9.10b).**
+- [x] **T8.5 Refresh (R9.9 to R9.10b).**
   - Tests: the list refreshes after 5 seconds. The timeline refresh uses a `limit` equal to the number of snapshots in the view, replaces snapshots by `id`, and keeps the older snapshots.
   - The `limit` is 50 for a view with 10 snapshots, and 200 for a view with 250 snapshots.
   - A new snapshot goes to the top. A snapshot that is in the view and in the answer shows one time only.

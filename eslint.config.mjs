@@ -1,6 +1,7 @@
 // @ts-check
 import eslint from '@eslint/js';
 import prettier from 'eslint-config-prettier';
+import reactHooks from 'eslint-plugin-react-hooks';
 import tseslint from 'typescript-eslint';
 
 export default tseslint.config(
@@ -72,5 +73,10 @@ export default tseslint.config(
       ],
     },
   })),
+  // The frontend (plan section 2.3): the rules of React hooks.
+  {
+    files: ['frontend/**/*.ts', 'frontend/**/*.tsx'],
+    extends: [reactHooks.configs.flat.recommended],
+  },
   prettier,
 );

@@ -1,0 +1,17 @@
+import type { ReactElement } from 'react';
+import { Link, useParams } from 'react-router-dom';
+
+import { Timeline } from '../modules/Snapshot';
+
+export function CompetitorTimelinePage(): ReactElement {
+  const { id = '' } = useParams();
+  return (
+    <main>
+      <p>
+        <Link to="/">All competitors</Link>
+      </p>
+      <h1>Timeline of {id}</h1>
+      <Timeline competitorId={id} />
+    </main>
+  );
+}

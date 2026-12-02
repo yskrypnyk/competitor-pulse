@@ -1,15 +1,24 @@
 import type { ReactElement } from 'react';
-import { Route, Routes } from 'react-router-dom';
+import { Link, Route, Routes } from 'react-router-dom';
 
 import { CompetitorListPage } from './pages/CompetitorListPage';
 import { CompetitorTimelinePage } from './pages/CompetitorTimelinePage';
 
-/** The two routes of the frontend. */
+/** The page header and the two routes of the frontend. */
 export function App(): ReactElement {
   return (
-    <Routes>
-      <Route path="/" element={<CompetitorListPage />} />
-      <Route path="/competitors/:id" element={<CompetitorTimelinePage />} />
-    </Routes>
+    <>
+      <header className="site-header">
+        <div className="container">
+          <Link to="/" className="brand">
+            CompetitorPulse
+          </Link>
+        </div>
+      </header>
+      <Routes>
+        <Route path="/" element={<CompetitorListPage />} />
+        <Route path="/competitors/:id" element={<CompetitorTimelinePage />} />
+      </Routes>
+    </>
   );
 }

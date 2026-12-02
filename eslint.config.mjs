@@ -35,10 +35,8 @@ export default tseslint.config(
     },
   },
   // The four layers of the backend (plan section 2.2). Each block has the imports that the
-  // layer cannot use. Two kinds of file are not in a block:
-  // - `backend/src/main.ts` and `backend/src/app.module.ts`. They are outside the layer folders,
-  //   and they put the modules of all layers together.
-  // - Integration tests (`*.int-spec.ts`). They start the full application.
+  // layer cannot use. `backend/src/main.ts` and `backend/src/app.module.ts` are not in a block.
+  // They are outside the layer folders, and they put the modules of all layers together.
   ...[
     {
       layer: 'domain',
@@ -50,7 +48,6 @@ export default tseslint.config(
     { layer: 'api', forbiddenLayers: ['infra'], forbiddenPackages: [] },
   ].map(({ layer, forbiddenLayers, forbiddenPackages }) => ({
     files: [`backend/src/${layer}/**/*.ts`],
-    ignores: ['**/*.int-spec.ts'],
     rules: {
       'no-restricted-imports': [
         'error',

@@ -19,6 +19,7 @@ describe('AddCompetitorForm (R9.4)', () => {
 
     await submit('acme-crm');
 
+    expect(screen.getByLabelText('Competitor id')).not.toHaveAttribute('aria-invalid');
     expect(requests[0]?.method).toBe('POST');
     expect(requests[0]?.url.pathname).toBe('/api/competitors');
     expect(requests[0]?.body).toEqual({ id: 'acme-crm' });
@@ -34,6 +35,10 @@ describe('AddCompetitorForm (R9.4)', () => {
 
     expect(await screen.findByRole('alert')).toHaveTextContent('The id is not valid.');
     expect(screen.getByLabelText('Competitor id')).toHaveValue('Acme CRM');
+    expect(screen.getByLabelText('Competitor id')).toHaveAttribute('aria-invalid', 'true');
+    expect(screen.getByLabelText('Competitor id')).toHaveAccessibleDescription(
+      'The id is not valid.',
+    );
   });
 
   it('shows "This competitor is already tracked." on 409', async () => {

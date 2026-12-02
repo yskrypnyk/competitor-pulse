@@ -6,8 +6,8 @@ import { Timeline } from '../modules/Snapshot';
 export function CompetitorTimelinePage(): ReactElement {
   const { id = '' } = useParams();
   return (
-    <main>
-      <p>
+    <main className="container">
+      <p className="back-link">
         <Link to="/">All competitors</Link>
       </p>
       <h1>Timeline of {id}</h1>

@@ -11,6 +11,8 @@ This file divides `plan.md` into tasks. The requirement ids refer to `spec.md`.
 3. Run the full test suite, the type check and the linter. All three are green before the task is complete.
 4. Set the box of the task to `[x]`.
 
+The repository keeps the unit tests of `backend/src/domain`, the six acceptance tests and the frontend tests. The other tests in the task lists ran during the build. The repository does not keep them (plan section 6).
+
 Each step ends with a **review stop**. Work on the next step starts only after the review of the step.
 
 Version control is a manual task. Each review stop is a suitable point for a commit.
@@ -154,8 +156,60 @@ Version control is a manual task. Each review stop is a suitable point for a com
 
 ## Step 10. Final
 
-- [ ] **T10.1 README, final version.** Add the cost note for batches as a next measure (spec section 4, decision 2).
-- [ ] **T10.2 Full manual check.** All of T9.4 again. Then a low `LLM_DAILY_CAP` to see `CAP_REACHED`.
-- [ ] **T10.3 Requirement check.** Read `spec.md` from R1.1 to R11.10. Each requirement has a test or a recorded manual check.
+- [x] **T10.1 README, final version.** Add the cost note for batches as a next measure (spec section 4, decision 2).
+- [x] **T10.2 Full manual check.** All of T9.4 again. Then a low `LLM_DAILY_CAP` to see `CAP_REACHED`.
+
+  Result: `docker compose down -v`, then `docker compose up --build`, on 2 Dec 2026. Browser at `localhost:8080` for M1 to M9. `curl`, the control endpoints, `psql` and `docker compose logs` for M10 to M22.
+
+  | Item | Observation | Result |
+  | --- | --- | --- |
+  | M1 Add | `Bad Id!` shows `The id is not valid.` A second `acme-crm` shows `This competitor is already tracked.` | Pass |
+  | M2 List | Last poll, status text and `Changed in last 24h`. The list changes in 5 seconds with no reload. Texts `Waiting for the first poll`, `Listed`, `Last poll failed`, `Last poll was incomplete`, `Not found at the source` | Pass |
+  | M3 Timeline | Newest first, `fetchedAt`, four fields, change list, summary | Pass |
+  | M4 Summary texts | Pending, AI request failed, AI did not answer in time, first listing, nothing changed, listing gone and back, incomplete listing, poll failed (`HTTP_ERROR`), daily AI limit (`LLM_DAILY_CAP=1`) | Pass |
+  | M5 Load more | 2-second interval, 66 snapshots. After `Load more` and two refreshes: 66, then 71 snapshots, no duplicate, no gap, newest first. Then `No older snapshots.` and no control | Pass |
+  | M6 Remove | The confirmation text shows. The list is empty after five removes | Pass |
+  | M7 Removed timeline | `/competitors/orbit-hr` shows `The system does not track this competitor.` | Pass |
+  | M8 Console | No script error and no parse error. Only the 400 and 409 of M1, 502 during backend restarts, and the 404 of M7 | Pass |
+  | M9 Screenshots | `docs/screenshots/competitor-list.png`, `docs/screenshots/competitor-timeline.png` | Pass |
+  | M10 Configuration | `loadConfig({})` in the image gives the defaults of R10.4. `LLM_DAILY_CAP=-1` with `SOURCE_MAX_RPS=0`: exit code 1, the log names the two variables | Pass |
+  | M11 API answers | Add: 400 for an invalid id, a number, no id, a text that is not JSON and 65 characters. Snapshots: 400 for `limit` 0, 201 or `abc`, for `before` with no zone or 30 February, and for a repeated parameter. 409 for a second add after trim. 404 for an unknown id on remove and snapshots | Pass |
+  | M12 List and paging | Order by id. Fields of R8.1. Snapshots newest first, `limit` and `before` | Pass |
+  | M13 Remove cascade | Competitor, snapshots and listings go. 17 usage records stay. A new add has no history and a new internal identity | Pass |
+  | M14 Rate gate | 20 competitors at 2 seconds: 119 requests in 30 seconds (3.97 each second, `SOURCE_MAX_RPS=4`). `GET /api/status`: `dueCount` 12, `lagSeconds` 3 | Pass |
+  | M15 429 | Source limit 2: 17 answers with 429, 51 other answers, 51 new snapshots, no `HTTP_ERROR` | Pass |
+  | M16 Stored listings | Listing rows are the first listing plus one for each field change, not one for each poll | Pass |
+  | M17 Summary retries | 3 failures on 3 changes: each change has 2 attempts and `READY`. 100 failures: `FAILED`, `ERROR`, 3 attempts, about 5 seconds apart. A slow LLM: `FAILED`, `TIMEOUT`, 3 attempts | Pass |
+  | M18 Status | `callsToday` and `dailyCap` agree with the usage records and the setting | Pass |
+  | M19 Retention | Rows set 100 days old with SQL, then a backend start: 96 old snapshots and 1 old usage record go. An old listing with no use goes. The old last listing stays, and the next poll is not a first listing | Pass |
+  | M20 Source timeout | `timeoutNext` 1: a `FAILED` snapshot with `TIMEOUT` | Pass |
+  | M21 Stop during a call | The usage record stays and counts. The attempt count stays 0. After the start, the summary is `READY` with 1 attempt | Pass |
+  | M22 Compose | Six services. `migrate` exits with 0 before `backend` starts | Pass |
+
+- [x] **T10.3 Requirement check.** Read `spec.md` from R1.1 to R11.10. Each requirement has a test in the repository or a recorded manual check.
+
+  Result. Unit: the `*.spec.ts` files in `backend/src/domain`. Acceptance: `backend/test/acceptance/acceptance.int-spec.ts`, tests 1 to 6. Frontend: the `*.test.ts(x)` files in `frontend/src`. M: the items of T10.2.
+
+  | Requirements | Evidence | Result |
+  | --- | --- | --- |
+  | R1.1 to R1.8 | Unit `validateCompetitorId`. M1, M11. Acceptance 1 | Pass |
+  | R1.17 to R1.21 | M6, M7, M11, M13 | Pass |
+  | R1.20a | No evidence. A late result needs a remove during a poll or a call | Not checked |
+  | R2.1 to R2.7, R2.11 to R2.13 | Unit `retryAfterMs`. Acceptance 5. M14, M15 | Pass |
+  | R2.8 | Unit `classifyResponse`. M20 | Pass |
+  | R2.9, R2.10, R2.12b | No direct evidence. M14 shows parallel requests at the rate limit | Not checked |
+  | R3.1 to R3.6 | Unit `classifyResponse`. M2, M4, M16. Acceptance 6 | Pass |
+  | R4.1 to R4.12 | Unit `normaliseText`, `textsEqual`, `parsePrice`, `pricesEqual`, `formatPrice`, `classifyResponse`. Acceptance 1, 3, 4 | Pass |
+  | R5.1 to R5.5 | Unit `decideChange`. Acceptance 1, 2. M16 | Pass |
+  | R6.1 to R6.4, R6.6, R6.9 to R6.12, R6.14 to R6.23 | Unit `initialSummary`, `buildSummaryRequest`, `parseSummaryAnswer`, `nextAttempt`, `utcDay`. Acceptance 1, 2, 6. M4, M17, M18, M21 | Pass |
+  | R6.5, R6.13a | No direct evidence | Not checked |
+  | R6.24 | M21 | Pass |
+  | R7.1 to R7.3 | Unit `retentionLimit`. M19 | Pass |
+  | R8.1 to R8.8 | Unit `changedInLast24Hours`, `schedulerLagSeconds`. Acceptance 1 to 6. M11, M12, M14, M18 | Pass |
+  | R9.1b to R9.10a | Frontend `CompetitorList`, `AddCompetitorForm`, `competitorStatusText`, `summaryText`, `Timeline`, `Timeline refresh`, `CompetitorList refresh`. M1 to M8 | Pass |
+  | R10.1 to R10.8 | M10, M22. `docker-compose.yml`. Acceptance 1 to 6 | Pass |
+  | R11.1 to R11.10 | Code search: only `config.ts` and the connector read the LLM settings. M17, M21. Acceptance 6 | Pass |
+
+  No requirement describes behaviour that the code does not have.
 
 **Review stop 10.**

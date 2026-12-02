@@ -52,6 +52,8 @@ describe('CompetitorList (R9.1b, R9.2, R9.5)', () => {
     renderWithProviders(<CompetitorList />);
 
     expect(await screen.findByText('No competitors are tracked.')).toBeVisible();
+    expect(screen.getByText('Add a competitor id with the form above.')).toBeVisible();
+    expect(screen.queryByRole('table')).not.toBeInTheDocument();
   });
 
   it('sends the remove request only after the user confirms (R9.5a)', async () => {

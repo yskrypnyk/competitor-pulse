@@ -14,6 +14,8 @@ docker compose up --build
 
 This starts six services: the database, the migrations, the backend, the frontend, the provided listing source and the provided mock LLM. The migrations run before the backend starts.
 
+The root package has two scripts for the same command. `pnpm run up` starts all services in the background. `pnpm down` stops and removes the containers, and keeps the database volume. Use `pnpm run up`, not `pnpm up`, because `pnpm up` is the pnpm update command.
+
 | What | Address |
 | --- | --- |
 | Frontend | <http://localhost:8080> |
@@ -64,9 +66,10 @@ pnpm --filter backend run test:int
 pnpm --filter frontend run test
 ```
 
-- Unit tests cover each rule in `backend/src/domain`. The tables of the spec are table-driven tests.
-- Integration tests use a real PostgreSQL in a container. They cover the query functions, the poll transaction, the scheduler with the rate gate, the summary worker, the retention job and the API.
-- The six acceptance tests of R10.8 are in `backend/test/acceptance`. They run with `test:int`. They use a fake source, a fake LLM connector and a fake clock, and their own fixtures.
+- `test:unit` runs the unit tests of the rules in `backend/src/domain`. The tables of the spec are table-driven tests.
+- `test:int` runs the six acceptance tests of R10.8 in `backend/test/acceptance`. They start the full backend with a real PostgreSQL in a container, a fake source, a fake LLM connector and a fake clock. They have their own fixtures.
+- The frontend tests cover the status texts, the summary texts, the forms and the refresh.
+- The repository has no other automated tests. A manual check with Compose covers the other behaviour.
 
 ## Which LLM
 
@@ -115,7 +118,7 @@ The add request does not ask the source. The backend accepts each valid id, and 
 ### The LLM
 
 - The snapshot is stored first, in the poll transaction. The summary work runs later in the background, so a problem with the LLM never loses a poll result (R3.6, R6.3).
-- A failed attempt is retried after 2 and 4 seconds. After 3 attempts the summary is `FAILED` with its reason: `TIMEOUT`, `ERROR` or `INVALID_RESPONSE` (R6.12, R6.20).
+- A failed attempt gets a retry time 2 seconds later, then 4 seconds later. The worker looks for ready snapshots a minimum of one time each 5 seconds. Thus a retry can start up to 5 seconds after its retry time. After 3 attempts the summary is `FAILED` with its reason: `TIMEOUT`, `ERROR` or `INVALID_RESPONSE` (R6.3a, R6.12, R6.20).
 - Each LLM call stores a usage record before its request. The daily cap counts the usage records of the UTC day, so a call that did not end still counts (R6.10, R11.7). At the cap, the backend makes no call, and the snapshot gets `CAP_REACHED` and keeps it. Polling continues (R6.11, R6.11a).
 - Each LLM call is for one snapshot. One change is one call.
 - The change list is stored with each snapshot. If there is no summary, the user can still read the change.
@@ -126,7 +129,7 @@ The add request does not ask the source. The backend accepts each valid id, and 
 
 - Each poll stores one snapshot, also a poll with no change and a poll that failed (R7.1).
 - The listing text is stored one time in a `listings` table. Snapshots with no change refer to the same row (spec section 4, decision 3).
-- One time each hour, a job removes snapshots and usage records older than `RETENTION_DAYS` (90). It removes rows in groups of a limited size. It keeps the last listing of each competitor, so the next poll still compares with it (R7.2, R7.3).
+- When the backend starts, and then one time each hour, a job removes snapshots and usage records older than `RETENTION_DAYS` (90). It removes rows in groups of a limited size. It keeps the last listing of each competitor, so the next poll still compares with it (R7.2, R7.3).
 
 ### The structure
 
@@ -157,7 +160,7 @@ The brief gives four numbers that do not fit together (spec section 4).
 - Detection of a change in uppercase and lowercase only.
 - Currencies whose smallest unit is not 1/100, and prices with no billing period.
 - A second try for a `FAILED` or `CAP_REACHED` summary.
-- Styling of the frontend.
+- A design system, themes and a dark mode for the frontend. The frontend has one plain stylesheet that makes the two views easy to read.
 
 The full list is in spec section 5.
 
@@ -165,7 +168,7 @@ The full list is in spec section 5.
 
 > The author must check the wording of this section before the hand-over.
 
-Claude Code was used for the specification, the plan, the tasks and the code. The process was spec first: the requirements, the design and the tasks are in `specs/`. The test of each task was written before its code, and the author reviewed each step before the next one started.
+Claude Code was used for the specification, the plan, the tasks and the code. The process was spec first: the requirements, the design and the tasks are in `specs/`. The work was test-first: the test of each task was written before its code, and the author reviewed each step before the next one started. The repository keeps the tests of the rules, the acceptance tests and the frontend tests.
 
 Places where the author changed what the AI proposed:
 

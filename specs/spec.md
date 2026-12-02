@@ -452,7 +452,7 @@ The brief gives four production numbers. They do not agree.
 - Billing periods other than the four in R4.3, and prices with no period. Such a price is not a parsed price (R4.6).
 - An LLM that parses a price when R4.4 finds no parts. The design: one LLM call for each different `originalText`, a stored answer for later polls, and R4.6 if the answer is not valid. The provided source sends no such price.
 - A source with a rate limit for each id. If such a source answers `429` to one competitor at each request, that competitor stays first in the order of R2.3 and delays the other competitors. The provided source has one limit for all ids.
-- Styling.
+- A design system, themes and a dark mode. The frontend has one plain stylesheet that makes the two views easy to read.
 
 ## 6. Open questions
 

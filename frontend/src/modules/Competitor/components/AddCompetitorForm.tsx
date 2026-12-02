@@ -19,6 +19,8 @@ export function AddCompetitorForm(): ReactElement {
   const inputId = useId();
   const [id, setId] = useState('');
   const addMutation = useAddCompetitorMutation();
+  const errorId = `${inputId}-error`;
+  const hasError = addMutation.error !== null;
 
   const handleSubmit = (event: SubmitEvent<HTMLFormElement>): void => {
     event.preventDefault();
@@ -30,25 +32,33 @@ export function AddCompetitorForm(): ReactElement {
   };
 
   return (
-    <section aria-labelledby={`${inputId}-heading`}>
+    <section className="section" aria-labelledby={`${inputId}-heading`}>
       <h2 id={`${inputId}-heading`}>Add a competitor</h2>
-      <form onSubmit={handleSubmit}>
-        <label htmlFor={inputId}>Competitor id</label>{' '}
-        <input
-          id={inputId}
-          name="id"
-          type="text"
-          autoComplete="off"
-          value={id}
-          onChange={(event) => {
-            setId(event.target.value);
-          }}
-        />{' '}
-        <button type="submit" disabled={addMutation.isPending}>
+      <form className="add-form" onSubmit={handleSubmit}>
+        <div className="field">
+          <label htmlFor={inputId}>Competitor id</label>
+          <input
+            id={inputId}
+            name="id"
+            type="text"
+            autoComplete="off"
+            value={id}
+            aria-invalid={hasError || undefined}
+            aria-describedby={hasError ? errorId : undefined}
+            onChange={(event) => {
+              setId(event.target.value);
+            }}
+          />
+        </div>
+        <button className="button" type="submit" disabled={addMutation.isPending}>
           Add
         </button>
       </form>
-      {addMutation.error !== null && <p role="alert">{errorMessage(addMutation.error)}</p>}
+      {addMutation.error !== null && (
+        <p id={errorId} className="field-error" role="alert">
+          {errorMessage(addMutation.error)}
+        </p>
+      )}
     </section>
   );
 }

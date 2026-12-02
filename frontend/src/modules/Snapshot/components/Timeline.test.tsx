@@ -56,23 +56,35 @@ describe('Timeline (R9.6 to R9.8)', () => {
     const first = within(newest);
     expect(first.getByText('2026-09-10 12:15:00 UTC')).toBeVisible();
     expect(first.getByText('OK')).toBeVisible();
-    expect(first.getByText('Acme CRM')).toBeVisible();
-    expect(first.getByText('Simple CRM for small teams')).toBeVisible();
-    expect(first.getByText('$29/mo')).toBeVisible();
-    expect(first.getByText('Track leads and deals in one place.')).toBeVisible();
+    expect(first.getAllByRole('definition').map((field) => field.textContent)).toEqual([
+      'Acme CRM',
+      'Simple CRM for small teams',
+      '$29/mo',
+      'Track leads and deals in one place.',
+    ]);
     const changes = within(first.getByRole('list', { name: 'Changes' })).getAllByRole('listitem');
     expect(changes.map((item) => item.textContent)).toEqual([
       'price: $39/mo → $29/mo',
       'title: Acme → Acme CRM',
     ]);
     expect(first.getByText('Price dropped from $39/mo to $29/mo.')).toBeVisible();
+    expect(first.getByText('Changed')).toBeVisible();
+    expect(
+      first.getAllByRole('heading', { level: 3 }).map((heading) => heading.textContent),
+    ).toEqual(['Summary', 'Changes', 'Listing']);
 
     const second = within(oldest);
     expect(second.getByText('2026-09-10 12:00:00 UTC')).toBeVisible();
     expect(second.getByText('FAILED')).toBeVisible();
-    expect(second.getAllByText('None')).toHaveLength(4);
+    expect(second.getAllByRole('definition').map((field) => field.textContent)).toEqual([
+      'None',
+      'None',
+      'None',
+      'None',
+    ]);
     expect(second.getByText('No changes.')).toBeVisible();
     expect(second.getByText('No summary: the poll failed (TIMEOUT).')).toBeVisible();
+    expect(second.queryByText('Changed')).not.toBeInTheDocument();
   });
 
   it('requests the next page with before set to the oldest fetchedAt in the view (R9.8)', async () => {
@@ -102,6 +114,26 @@ describe('Timeline (R9.6 to R9.8)', () => {
       within(articles[89] ?? document.body).getByRole('heading', { level: 2 }),
     ).toHaveTextContent('2026-09-10 13:01:00 UTC');
     expect(screen.queryByRole('button', { name: 'Load more' })).not.toBeInTheDocument();
+  });
+
+  it('shows that the older snapshots are loading while the Load more request runs', async () => {
+    const user = userEvent.setup();
+    let answerOlderPage: (response: Response) => void = () => undefined;
+    mockFetch((request) =>
+      request.url.searchParams.get('before') === null
+        ? jsonResponse(200, snapshotRange(150, 101))
+        : new Promise<Response>((resolve) => {
+            answerOlderPage = resolve;
+          }),
+    );
+
+    renderWithProviders(<Timeline competitorId="acme-crm" />);
+    await screen.findByRole('list', { name: 'Snapshots' });
+    await user.click(screen.getByRole('button', { name: 'Load more' }));
+
+    expect(await screen.findByRole('button', { name: 'Loading older snapshots…' })).toBeDisabled();
+    answerOlderPage(jsonResponse(200, snapshotRange(100, 61)));
+    expect(await screen.findByText('No older snapshots.')).toBeVisible();
   });
 
   it('has no Load more control if the first page has all snapshots', async () => {

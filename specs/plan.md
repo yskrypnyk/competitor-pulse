@@ -13,7 +13,7 @@ This file states the design of the system in `spec.md`. The requirement ids (for
 | Migrations | Knex 3 | The brief names Knex. One command applies all migrations. |
 | Database access | Knex query builder, no ORM | The queries are few and specific. One file, `knex.tables.ts`, holds the table names and the row types. |
 | Configuration | `zod` schema for the environment variables | R10.4a: an invalid value stops the backend and names the variable. |
-| Backend tests | Jest, Supertest, Testcontainers (PostgreSQL) | Integration tests use a real database, not a mock of it. |
+| Backend tests | Jest, Supertest, Testcontainers (PostgreSQL) | The acceptance tests use a real database, not a mock of it. |
 | Frontend | React 19, Vite, TypeScript, React Router, TanStack Query | TanStack Query gives the 5-second refresh (R9.9) with little code. |
 | Frontend tests | Vitest, React Testing Library | Tests for the status texts and the summary texts (R9.3, R9.7). |
 | Package manager | pnpm, one workspace with `backend` and `frontend` | One lock file and one install command for the two packages. |
@@ -102,11 +102,11 @@ Rules for the layers:
 
 - An ESLint rule (`no-restricted-imports` for each layer folder) fails the linter if a file breaks the "Can import from" column.
 - **Interfaces.** An interface in `domain/interfaces` is for a part that a test replaces with a fake: the clock and the LLM connector. The source client has no interface: the tests use a fake source server. One file for each interface (`clock.interface.ts`). A type that one file uses stays in that file.
-- **Database access.** There is no repository interface and no repository class. A query function has the signature `fn(services: { knex }, params)`. The `knex` value is the Knex instance or a transaction, so one transaction can call many query functions. A service injects the Knex instance and calls the functions. Tests use a real PostgreSQL, not a fake of these functions.
+- **Database access.** There is no repository interface and no repository class. A query function has the signature `fn(services: { knex }, params)`. The `knex` value is the Knex instance or a transaction, so one transaction can call many query functions. A service injects the Knex instance and calls the functions. The acceptance tests use a real PostgreSQL, not a fake of these functions.
 - **Enums.** All enums are in `domain/enums.ts`.
-- **Small files.** A rule with logic has its own file and its own unit test. A small rule is in the file of the rule that it is next to. Each table has one file of query functions and one integration test.
+- **Small files.** A rule with logic has its own file and its own unit test. A small rule is in the file of the rule that it is next to. Each table has one file of query functions.
 - **Helpers.** A helper that has a rule of the service is a function in its `domain` folder. A helper with no rule of the service is in `infra/utils`. No other folder has a `utils` or `helpers` file.
-- **Tests.** A unit test is next to its file (`parse-price.spec.ts`). An integration test is next to its file with the suffix `.int-spec.ts`. Only the acceptance tests and the fakers are in `backend/test`.
+- **Tests.** A unit test of a rule is next to its file (`parse-price.spec.ts`). The acceptance tests (`*.int-spec.ts`) and their fakes are in `backend/test`.
 
 ### 2.3 Frontend: modules
 
@@ -326,13 +326,12 @@ To use a different source or LLM, an operator sets `SOURCE_BASE_URL`, `LLM_BASE_
 
 ## 6. Tests
 
-The test of each task comes before its code.
+The test of each task comes before its code. During the build, integration tests also covered these parts: the poll transaction, the scheduler with the rate gate, and the summary worker. They also covered the retention job, the query functions and the API. The repository does not keep them. It keeps the tests in this table.
 
 | Level | Tool | What it covers |
 | --- | --- | --- |
 | Unit | Jest | Each function in `domain`. The tables in the spec (R3.1, R5.1, R6.1, R9.3, R9.7) become table-driven tests. |
-| Integration | Jest, Testcontainers, fakes | The poll transaction, the scheduler with the rate gate, the summary worker, the retention job, and the API. |
-| Acceptance | Jest, Supertest, fake source | The six tests of R10.8, from "add a competitor" to "read the timeline". |
+| Acceptance | Jest, Supertest, Testcontainers, fakes | The six tests of R10.8, from "add a competitor" to "read the timeline". |
 | Frontend | Vitest | The two text tables, the forms and the refresh. |
 | Manual check | Compose | The full system with the provided source and mock LLM, with the `/control` endpoints. |
 

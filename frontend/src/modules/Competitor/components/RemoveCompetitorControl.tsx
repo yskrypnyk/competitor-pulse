@@ -13,6 +13,7 @@ export function RemoveCompetitorControl({ id }: { readonly id: string }): ReactE
   if (!confirming) {
     return (
       <button
+        className="button button--secondary button--small"
         type="button"
         onClick={() => {
           setConfirming(true);
@@ -24,9 +25,10 @@ export function RemoveCompetitorControl({ id }: { readonly id: string }): ReactE
   }
 
   return (
-    <div role="group" aria-label={`Confirm the remove of ${id}`}>
+    <div className="confirm" role="group" aria-label={`Confirm the remove of ${id}`}>
       <p>Remove {id}? This also removes its history of snapshots.</p>
       <button
+        className="button button--danger button--small"
         type="button"
         disabled={removeMutation.isPending}
         onClick={() => {
@@ -36,6 +38,7 @@ export function RemoveCompetitorControl({ id }: { readonly id: string }): ReactE
         Confirm remove
       </button>{' '}
       <button
+        className="button button--secondary button--small"
         type="button"
         disabled={removeMutation.isPending}
         onClick={() => {
@@ -45,7 +48,11 @@ export function RemoveCompetitorControl({ id }: { readonly id: string }): ReactE
       >
         Cancel
       </button>
-      {removeMutation.isError && <p role="alert">The competitor could not be removed.</p>}
+      {removeMutation.isError && (
+        <p className="field-error" role="alert">
+          The competitor could not be removed.
+        </p>
+      )}
     </div>
   );
 }

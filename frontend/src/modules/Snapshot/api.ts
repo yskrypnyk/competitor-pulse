@@ -37,6 +37,7 @@ const snapshotSchema = z.object({
   /** The price text of R4.8, or `null`. */
   price: z.string().nullable(),
   description: z.string().nullable(),
+  changed: z.boolean(),
   firstListing: z.boolean(),
   changes: z.array(changeEntrySchema),
   summary: z.string().nullable(),

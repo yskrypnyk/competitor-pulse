@@ -12,7 +12,9 @@
     "test:int": "pnpm -r --if-present run test:int",
     "typecheck": "pnpm -r --if-present run typecheck",
     "lint": "eslint . && prettier --check .",
-    "format": "prettier --write ."
+    "format": "prettier --write .",
+    "up": "docker compose up --build -d",
+    "down": "docker compose down"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

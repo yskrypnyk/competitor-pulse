@@ -17,20 +17,28 @@ export function Timeline({ competitorId }: { readonly competitorId: string }): R
 
   if (data === undefined) {
     return error === null ? (
-      <p>Loading the snapshots…</p>
+      <p className="notice">Loading the snapshots…</p>
     ) : (
-      <p role="alert">{errorMessage(error)}</p>
+      <p className="notice notice--error" role="alert">
+        {errorMessage(error)}
+      </p>
     );
   }
 
   const snapshots = data.pages.flat();
   return (
     <>
-      {error !== null && !isFetchNextPageError && <p role="alert">{errorMessage(error)}</p>}
+      {error !== null && !isFetchNextPageError && (
+        <p className="notice notice--error" role="alert">
+          {errorMessage(error)}
+        </p>
+      )}
       {snapshots.length === 0 ? (
-        <p>This competitor has no snapshots yet.</p>
+        <div className="empty-state">
+          <p>This competitor has no snapshots yet.</p>
+        </div>
       ) : (
-        <ol aria-label="Snapshots">
+        <ol className="timeline" aria-label="Snapshots">
           {snapshots.map((snapshot) => (
             <li key={snapshot.id}>
               <SnapshotCard snapshot={snapshot} />
@@ -40,18 +48,23 @@ export function Timeline({ competitorId }: { readonly competitorId: string }): R
       )}
       {hasNextPage ? (
         <button
+          className="button button--secondary"
           type="button"
           disabled={isFetchingNextPage}
           onClick={() => {
             void fetchNextPage();
           }}
         >
-          Load more
+          {isFetchingNextPage ? 'Loading older snapshots…' : 'Load more'}
         </button>
       ) : (
-        snapshots.length > 0 && <p>No older snapshots.</p>
+        snapshots.length > 0 && <p className="timeline-end">No older snapshots.</p>
       )}
-      {isFetchNextPageError && <p role="alert">The older snapshots could not be loaded.</p>}
+      {isFetchNextPageError && (
+        <p className="notice notice--error" role="alert">
+          The older snapshots could not be loaded.
+        </p>
+      )}
     </>
   );
 }

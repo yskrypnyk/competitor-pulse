@@ -2,7 +2,7 @@ import { Logger } from '@nestjs/common';
 import { createTestApp, TEST_START_TIME, type TestApp } from '../../../test/utils/app/test-app';
 import { waitFor } from '../../../test/utils/wait-for';
 import { parsePrice } from '../../domain/listing/parse-price';
-import type { PollResult } from '../../domain/value-objects/poll-result.value-object';
+import type { PollResult } from '../../domain/value-objects';
 import type { CompetitorRow, SnapshotRow } from '../../infra/data/knex/knex.tables';
 import { PollService } from '../polling/poll.service';
 import { RetentionService } from './retention.service';

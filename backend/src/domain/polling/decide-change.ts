@@ -1,10 +1,8 @@
 import { Availability, ChangeField, PollStatus } from '../enums';
 import { formatPrice } from '../listing/format-price';
-import { pricesEqual } from '../listing/prices-equal';
-import { textsEqual } from '../listing/texts-equal';
-import type { ChangeEntry } from '../value-objects/change-entry.value-object';
-import type { Listing } from '../value-objects/listing.value-object';
-import type { PollResult } from '../value-objects/poll-result.value-object';
+import { pricesEqual } from '../listing/parse-price';
+import { textsEqual } from '../listing/text';
+import type { ChangeEntry, Listing, PollResult } from '../value-objects';
 
 /** What one poll means for a competitor (R5.1). */
 export interface ChangeDecision {

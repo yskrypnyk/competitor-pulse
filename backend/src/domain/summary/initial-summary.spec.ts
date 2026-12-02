@@ -1,4 +1,4 @@
-import type { ChangeEntry } from '../value-objects/change-entry.value-object';
+import type { ChangeEntry } from '../value-objects';
 import { initialSummary } from './initial-summary';
 
 const GONE: ChangeEntry = { field: 'availability', from: 'LISTED', to: 'NOT_LISTED' };

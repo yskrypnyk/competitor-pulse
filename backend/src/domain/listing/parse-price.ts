@@ -1,5 +1,5 @@
 import { PricePeriod } from '../enums';
-import type { PriceDetail } from '../value-objects/price-detail.value-object';
+import type { PriceDetail } from '../value-objects';
 
 /** R4.6a: the largest amount that the database column holds. */
 const MAX_AMOUNT_CENTS = 2_147_483_647n;
@@ -83,4 +83,20 @@ export function parsePrice(originalText: string): PriceDetail {
     currency: CURRENCY_OF_SYMBOL[currencyText] ?? currencyText.toUpperCase(),
     period: periodOf(unit, forEachSeat),
   };
+}
+
+/**
+ * Compares two prices (R4.10).
+ * Two typed prices are equal if their typed values are identical. Thus a different format of
+ * the same price is not a change (R4.12). Two prices with no amount are equal if their texts
+ * are equal without regard to uppercase and lowercase.
+ */
+export function pricesEqual(a: PriceDetail, b: PriceDetail): boolean {
+  if (a.amountCents !== null && b.amountCents !== null) {
+    return a.amountCents === b.amountCents && a.currency === b.currency && a.period === b.period;
+  }
+  if (a.amountCents === null && b.amountCents === null) {
+    return a.originalText.toLowerCase() === b.originalText.toLowerCase();
+  }
+  return false;
 }

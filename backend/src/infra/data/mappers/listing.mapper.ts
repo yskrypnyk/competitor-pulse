@@ -1,5 +1,5 @@
-import type { StoredListing } from '../../../domain/entities/stored-listing.entity';
-import type { Listing } from '../../../domain/value-objects/listing.value-object';
+import type { StoredListing } from '../../../domain/entities';
+import type { Listing } from '../../../domain/value-objects';
 import type { ListingInsert, ListingRow } from '../knex/knex.tables';
 
 /** The listing columns of a row of the `listings` table. */

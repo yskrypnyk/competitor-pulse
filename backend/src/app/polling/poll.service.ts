@@ -4,12 +4,10 @@ import { PollStatus } from '../../domain/enums';
 import { APP_CONFIG, type AppConfig } from '../../domain/interfaces/app-config.interface';
 import { decideChange } from '../../domain/polling/decide-change';
 import { initialSummary } from '../../domain/summary/initial-summary';
-import type { PollResult } from '../../domain/value-objects/poll-result.value-object';
-import { lockCompetitor } from '../../infra/data/knex/dal/competitor/lock-competitor';
-import { updateCompetitorAfterPoll } from '../../infra/data/knex/dal/competitor/update-competitor-after-poll';
-import { getListing } from '../../infra/data/knex/dal/listing/get-listing';
-import { insertListing } from '../../infra/data/knex/dal/listing/insert-listing';
-import { insertSnapshot } from '../../infra/data/knex/dal/snapshot/insert-snapshot';
+import type { PollResult } from '../../domain/value-objects';
+import { lockCompetitor, updateCompetitorAfterPoll } from '../../infra/data/knex/dal/competitor';
+import { getListing, insertListing } from '../../infra/data/knex/dal/listing';
+import { insertSnapshot } from '../../infra/data/knex/dal/snapshot';
 import { KNEX } from '../../infra/data/knex/knex.constants';
 
 /** Stores the result of one poll. */

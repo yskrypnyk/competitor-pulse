@@ -1,5 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common';
-import { retryAfterMs } from '../../domain/polling/retry-after-ms';
+import { retryAfterMs } from '../../domain/polling/classify-response';
 import { APP_CONFIG, type AppConfig } from '../../domain/interfaces/app-config.interface';
 import { CLOCK, type Clock } from '../../domain/interfaces/clock.interface';
 

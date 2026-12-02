@@ -1,6 +1,5 @@
 import { parsePrice } from '../listing/parse-price';
-import type { Listing } from '../value-objects/listing.value-object';
-import type { PollResult } from '../value-objects/poll-result.value-object';
+import type { Listing, PollResult } from '../value-objects';
 import { decideChange } from './decide-change';
 
 const listing = (fields: Partial<Record<keyof Listing, string>> = {}): Listing => ({

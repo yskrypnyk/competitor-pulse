@@ -1,8 +1,5 @@
-import type { Listing } from '../value-objects/listing.value-object';
-import type { PollResult } from '../value-objects/poll-result.value-object';
-import type { PriceDetail } from '../value-objects/price-detail.value-object';
-import type { SourceResponse } from '../value-objects/source-response.value-object';
-import { classifyResponse } from './classify-response';
+import type { Listing, PollResult, PriceDetail, SourceResponse } from '../value-objects';
+import { classifyResponse, retryAfterMs } from './classify-response';
 
 const answer = (status: number, body: string): SourceResponse => ({
   kind: 'ANSWER',
@@ -192,5 +189,33 @@ describe('classifyResponse (R3.1, R3.2, R4.1)', () => {
 
   it('refuses status 429, because a 429 answer is not a poll (R2.7)', () => {
     expect(() => classifyResponse(answer(429, ''))).toThrow(RangeError);
+  });
+});
+
+describe('retryAfterMs (R2.5, R2.6)', () => {
+  it.each([
+    ['2', 2000],
+    ['1', 1000],
+    ['30', 30_000],
+    ['1.5', 1500],
+    ['0.25', 250],
+    [' 3 ', 3000],
+  ])('a positive number %p gives that number of seconds', (header, expected) => {
+    expect(retryAfterMs(header)).toBe(expected);
+  });
+
+  it.each([
+    ['a missing header', null],
+    ['an empty text', ''],
+    ['0', '0'],
+    ['a negative number', '-5'],
+    ['a word', 'soon'],
+    ['a number with a unit', '2s'],
+    ['a date', 'Thu, 10 Sep 2026 12:00:02 GMT'],
+    ['Infinity', 'Infinity'],
+    ['NaN', 'NaN'],
+    ['a hexadecimal number', '0x10'],
+  ])('%s gives 1 second', (_name, header) => {
+    expect(retryAfterMs(header)).toBe(1000);
   });
 });

@@ -2,8 +2,7 @@ import request from 'supertest';
 import { createTestApp, TEST_START_TIME, type TestApp } from '../../test/utils/app/test-app';
 import { PollService } from '../app/polling/poll.service';
 import { parsePrice } from '../domain/listing/parse-price';
-import type { Listing } from '../domain/value-objects/listing.value-object';
-import type { PollResult } from '../domain/value-objects/poll-result.value-object';
+import type { Listing, PollResult } from '../domain/value-objects';
 
 const at = (seconds: number): Date => new Date(TEST_START_TIME.getTime() + seconds * 1000);
 const iso = (seconds: number): string => at(seconds).toISOString();

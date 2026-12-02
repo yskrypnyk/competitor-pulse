@@ -63,19 +63,22 @@ backend/src/
     retention/                hourly cleanup
     status/                   scheduler lag, LLM calls of the day
   domain/                     rules of the service: pure TypeScript
-    entities/                 competitor, listing, snapshot, usage record
-    enums/                    one file for each enum, and index.ts
-    value-objects/            price detail, change entry, poll result, summary result
-    interfaces/               ports: clock, source client, LLM connector
-    competitor/               validate-competitor-id
-    listing/                  normalise-text, parse-price, format-price, listings-equal
-    polling/                  classify-response, decide-change
-    summary/                  initial-summary, build-summary-request, parse-summary-answer, next-attempt
+    enums.ts                  all enums
+    entities.ts               competitor, snapshot, stored listing
+    value-objects.ts          price detail, change entry, poll result, summary result and the other values
+    errors.ts                 the errors that the API gives to the user
+    competitor.ts             validate-competitor-id, changed in the last 24 hours
+    retention.ts              the age limit of the retention job
+    status.ts                 the lag of the scheduler
+    interfaces/               ports: clock, source client, LLM connector, configuration
+    listing/                  text (normalise, compare), parse-price (parse, compare), format-price
+    polling/                  classify-response (with the Retry-After time), decide-change
+    summary/                  initial-summary, build-summary-request, parse-summary-answer, next-attempt (with the UTC day)
   infra/                      adapters to the outside
     config/                   environment schema (R10.4)
     data/
       knex/                   knex module, knexfile, knex.tables.ts (table names and row types), migrations/
-        dal/                  query functions: one folder for each table, one function for each file
+        dal/                  query functions: one file for each table (competitor.ts, listing.ts, llm-usage.ts, snapshot.ts)
       mappers/                database row to entity, and entity to row
     source/                   HTTP client of the source, rate gate
     llm/                      LLM connector, usage recorder (R11)
@@ -100,7 +103,8 @@ Rules for the layers:
 - An ESLint rule (`no-restricted-imports` for each layer folder) fails the linter if a file breaks the "Can import from" column.
 - **Interfaces.** An interface in `domain/interfaces` is for a part that a test replaces with a fake: the clock, the source client and the LLM connector. One file for each interface (`clock.interface.ts`). A type that one file uses stays in that file.
 - **Database access.** There is no repository interface and no repository class. A query function has the signature `fn(services: { knex }, params)`. The `knex` value is the Knex instance or a transaction, so one transaction can call many query functions. A service injects the Knex instance and calls the functions. Tests use a real PostgreSQL, not a fake of these functions.
-- **Enums.** Each enum is in `domain/enums`, one file for each enum (`poll-status.enum.ts`).
+- **Enums.** All enums are in `domain/enums.ts`.
+- **Small files.** A rule with logic has its own file and its own unit test. A small rule is in the file of the rule that it is next to. Each table has one file of query functions and one integration test.
 - **Helpers.** A helper that has a rule of the service is a function in its `domain` folder. A helper with no rule of the service is in `infra/utils`. No other folder has a `utils` or `helpers` file.
 - **Tests.** A unit test is next to its file (`parse-price.spec.ts`). An integration test is next to its file with the suffix `.int-spec.ts`. Only the acceptance tests and the fakers are in `backend/test`.
 

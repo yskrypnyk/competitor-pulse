@@ -1,5 +1,5 @@
 import { Availability, ChangeField, SummaryStatus } from '../enums';
-import type { ChangeEntry } from '../value-objects/change-entry.value-object';
+import type { ChangeEntry } from '../value-objects';
 
 /** The summary values of a new snapshot. */
 export interface InitialSummary {

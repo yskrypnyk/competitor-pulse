@@ -4,7 +4,7 @@ import { answer, failure, FakeLlmConnector } from '../../../test/utils/fakers/fa
 import { completion, FakeLlmServer, raw } from '../../../test/utils/fakers/fake-llm-server';
 import { FakeSourceServer, listing } from '../../../test/utils/fakers/fake-source-server';
 import { waitFor } from '../../../test/utils/wait-for';
-import type { ChangeEntry } from '../../domain/value-objects/change-entry.value-object';
+import type { ChangeEntry } from '../../domain/value-objects';
 import { loadConfig } from '../../infra/config/config';
 import type { SnapshotRow } from '../../infra/data/knex/knex.tables';
 import { PollingScheduler } from '../polling/polling-scheduler.service';

@@ -1,16 +1,19 @@
 import { Inject, Injectable } from '@nestjs/common';
 import type { Knex } from 'knex';
-import { changedInLast24Hours } from '../../domain/competitor/changed-in-last-24-hours';
-import { validateCompetitorId } from '../../domain/competitor/validate-competitor-id';
-import type { Competitor } from '../../domain/entities/competitor.entity';
-import { CompetitorAlreadyTrackedError } from '../../domain/errors/competitor-already-tracked.error';
-import { CompetitorNotFoundError } from '../../domain/errors/competitor-not-found.error';
-import { InvalidCompetitorIdError } from '../../domain/errors/invalid-competitor-id.error';
+import { changedInLast24Hours, validateCompetitorId } from '../../domain/competitor';
+import type { Competitor } from '../../domain/entities';
+import {
+  CompetitorAlreadyTrackedError,
+  CompetitorNotFoundError,
+  InvalidCompetitorIdError,
+} from '../../domain/errors';
 import { CLOCK, type Clock } from '../../domain/interfaces/clock.interface';
-import type { CompetitorOverview } from '../../domain/value-objects/competitor-overview.value-object';
-import { addCompetitor } from '../../infra/data/knex/dal/competitor/add-competitor';
-import { listCompetitors } from '../../infra/data/knex/dal/competitor/list-competitors';
-import { removeCompetitor } from '../../infra/data/knex/dal/competitor/remove-competitor';
+import type { CompetitorOverview } from '../../domain/value-objects';
+import {
+  addCompetitor,
+  listCompetitors,
+  removeCompetitor,
+} from '../../infra/data/knex/dal/competitor';
 import { KNEX } from '../../infra/data/knex/knex.constants';
 
 /** The use cases of tracking (R1). */

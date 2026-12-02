@@ -1,4 +1,4 @@
-import type { PriceDetail } from '../value-objects/price-detail.value-object';
+import type { PriceDetail } from '../value-objects';
 import { formatPrice } from './format-price';
 import { parsePrice } from './parse-price';
 

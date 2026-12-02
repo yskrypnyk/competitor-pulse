@@ -8,11 +8,11 @@ import {
 import type { Knex } from 'knex';
 import { APP_CONFIG, type AppConfig } from '../../domain/interfaces/app-config.interface';
 import { CLOCK, type Clock } from '../../domain/interfaces/clock.interface';
-import { retentionLimit } from '../../domain/retention/retention-limit';
-import { clearOldCompetitorCopies } from '../../infra/data/knex/dal/competitor/clear-old-competitor-copies';
-import { deleteUnusedOldListings } from '../../infra/data/knex/dal/listing/delete-unused-old-listings';
-import { deleteOldLlmUsage } from '../../infra/data/knex/dal/llm-usage/delete-old-llm-usage';
-import { deleteOldSnapshots } from '../../infra/data/knex/dal/snapshot/delete-old-snapshots';
+import { retentionLimit } from '../../domain/retention';
+import { clearOldCompetitorCopies } from '../../infra/data/knex/dal/competitor';
+import { deleteUnusedOldListings } from '../../infra/data/knex/dal/listing';
+import { deleteOldLlmUsage } from '../../infra/data/knex/dal/llm-usage';
+import { deleteOldSnapshots } from '../../infra/data/knex/dal/snapshot';
 import { KNEX } from '../../infra/data/knex/knex.constants';
 import { BACKGROUND_WORK, type BackgroundWorkOptions } from '../background-work';
 

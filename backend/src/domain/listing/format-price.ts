@@ -1,5 +1,5 @@
 import { PricePeriod } from '../enums';
-import type { PriceDetail } from '../value-objects/price-detail.value-object';
+import type { PriceDetail } from '../value-objects';
 
 const SYMBOL_OF_CURRENCY: Readonly<Record<string, string>> = { USD: '$', EUR: '€', GBP: '£' };
 

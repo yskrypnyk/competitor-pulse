@@ -1,7 +1,6 @@
 import { createTestApp, TEST_START_TIME, type TestApp } from '../../../test/utils/app/test-app';
 import { parsePrice } from '../../domain/listing/parse-price';
-import type { Listing } from '../../domain/value-objects/listing.value-object';
-import type { PollResult } from '../../domain/value-objects/poll-result.value-object';
+import type { Listing, PollResult } from '../../domain/value-objects';
 import type { CompetitorRow, ListingRow, SnapshotRow } from '../../infra/data/knex/knex.tables';
 import { PollService } from './poll.service';
 

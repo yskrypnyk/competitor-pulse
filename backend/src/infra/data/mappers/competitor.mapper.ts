@@ -1,5 +1,5 @@
-import type { Competitor } from '../../../domain/entities/competitor.entity';
-import type { NewCompetitor } from '../../../domain/value-objects/new-competitor.value-object';
+import type { Competitor } from '../../../domain/entities';
+import type { NewCompetitor } from '../../../domain/value-objects';
 import type { CompetitorInsert, CompetitorRow } from '../knex/knex.tables';
 
 /** Makes the competitor entity from a row of the `competitors` table. */

@@ -2,7 +2,7 @@ import { Inject, Injectable } from '@nestjs/common';
 import { SourceResponseKind } from '../../domain/enums';
 import { APP_CONFIG, type AppConfig } from '../../domain/interfaces/app-config.interface';
 import type { SourceClient } from '../../domain/interfaces/source-client.interface';
-import type { SourceResponse } from '../../domain/value-objects/source-response.value-object';
+import type { SourceResponse } from '../../domain/value-objects';
 
 /** The source over HTTP, at `SOURCE_BASE_URL` (R2.13). */
 @Injectable()

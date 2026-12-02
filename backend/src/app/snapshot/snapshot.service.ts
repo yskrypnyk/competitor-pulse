@@ -1,9 +1,9 @@
 import { Inject, Injectable } from '@nestjs/common';
 import type { Knex } from 'knex';
-import type { Snapshot } from '../../domain/entities/snapshot.entity';
-import { CompetitorNotFoundError } from '../../domain/errors/competitor-not-found.error';
-import { findCompetitorByPublicId } from '../../infra/data/knex/dal/competitor/find-competitor-by-public-id';
-import { listSnapshots } from '../../infra/data/knex/dal/snapshot/list-snapshots';
+import type { Snapshot } from '../../domain/entities';
+import { CompetitorNotFoundError } from '../../domain/errors';
+import { findCompetitorByPublicId } from '../../infra/data/knex/dal/competitor';
+import { listSnapshots } from '../../infra/data/knex/dal/snapshot';
 import { KNEX } from '../../infra/data/knex/knex.constants';
 
 /** The history of a competitor (R7, R8.5). */

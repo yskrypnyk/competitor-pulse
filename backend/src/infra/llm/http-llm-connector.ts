@@ -9,8 +9,7 @@ import type {
   LlmConnector,
   LlmRequest,
 } from '../../domain/interfaces/llm-connector.interface';
-import { finishLlmUsage } from '../data/knex/dal/llm-usage/finish-llm-usage';
-import { insertLlmUsage } from '../data/knex/dal/llm-usage/insert-llm-usage';
+import { finishLlmUsage, insertLlmUsage } from '../data/knex/dal/llm-usage';
 import { KNEX } from '../data/knex/knex.constants';
 
 /** The parts of an OpenAI Chat Completions answer that the connector reads (R11.4). */

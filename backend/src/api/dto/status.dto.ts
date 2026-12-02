@@ -1,4 +1,4 @@
-import type { SystemStatus } from '../../domain/value-objects/system-status.value-object';
+import type { SystemStatus } from '../../domain/value-objects';
 
 /** The answer of `GET /api/status` (R8.8). */
 export interface StatusResponse {

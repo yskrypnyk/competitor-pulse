@@ -1,4 +1,4 @@
-import type { SummaryItem } from '../value-objects/summary-item.value-object';
+import type { SummaryItem } from '../value-objects';
 import { MAX_SUMMARY_LENGTH } from './parse-summary-answer';
 
 /** The two texts of one LLM call. */

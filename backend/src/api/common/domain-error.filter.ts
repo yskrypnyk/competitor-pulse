@@ -8,7 +8,7 @@ import {
 } from '@nestjs/common';
 import { BaseExceptionFilter } from '@nestjs/core';
 import { ErrorKind } from '../../domain/enums';
-import { DomainError } from '../../domain/errors/domain.error';
+import { DomainError } from '../../domain/errors';
 
 /** The HTTP answer of each error kind. This is the one place that maps them. */
 function toHttpException(error: DomainError): HttpException {

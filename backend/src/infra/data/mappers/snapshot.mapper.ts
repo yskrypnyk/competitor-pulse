@@ -1,6 +1,5 @@
-import type { Snapshot } from '../../../domain/entities/snapshot.entity';
-import type { NewSnapshot } from '../../../domain/value-objects/new-snapshot.value-object';
-import type { PartialListing } from '../../../domain/value-objects/partial-listing.value-object';
+import type { Snapshot } from '../../../domain/entities';
+import type { NewSnapshot, PartialListing } from '../../../domain/value-objects';
 import { type SnapshotInsert, type SnapshotRow, toJsonb } from '../knex/knex.tables';
 import { type ListingColumns, toListing } from './listing.mapper';
 

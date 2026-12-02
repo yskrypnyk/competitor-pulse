@@ -1,4 +1,4 @@
-import type { SourceResponse } from '../value-objects/source-response.value-object';
+import type { SourceResponse } from '../value-objects';
 
 /** The connection to the source (R2.13). */
 export interface SourceClient {

@@ -7,8 +7,7 @@ import type {
   SummaryError,
   SummaryStatus,
 } from '../../../domain/enums';
-import type { ChangeEntry } from '../../../domain/value-objects/change-entry.value-object';
-import type { PartialListing } from '../../../domain/value-objects/partial-listing.value-object';
+import type { ChangeEntry, PartialListing } from '../../../domain/value-objects';
 
 /** The names of the four tables (plan section 4). */
 export const TableName = {

@@ -1,4 +1,4 @@
-import type { SummaryItem } from '../value-objects/summary-item.value-object';
+import type { SummaryItem } from '../value-objects';
 import { buildSummaryRequest } from './build-summary-request';
 
 const ITEM: SummaryItem = {

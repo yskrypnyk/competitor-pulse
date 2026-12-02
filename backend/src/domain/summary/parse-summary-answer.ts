@@ -1,5 +1,5 @@
 import { SummaryError } from '../enums';
-import type { SummaryResult } from '../value-objects/summary-result.value-object';
+import type { SummaryResult } from '../value-objects';
 
 /** R6.18: the maximum length of a usable summary text. */
 export const MAX_SUMMARY_LENGTH = 600;

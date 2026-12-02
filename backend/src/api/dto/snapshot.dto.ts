@@ -1,4 +1,4 @@
-import type { Snapshot } from '../../domain/entities/snapshot.entity';
+import type { Snapshot } from '../../domain/entities';
 import type {
   ChangeField,
   PollError,

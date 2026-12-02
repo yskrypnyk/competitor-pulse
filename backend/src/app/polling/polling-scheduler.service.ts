@@ -6,14 +6,13 @@ import {
   type OnModuleDestroy,
 } from '@nestjs/common';
 import type { Knex } from 'knex';
-import type { Competitor } from '../../domain/entities/competitor.entity';
+import type { Competitor } from '../../domain/entities';
 import { SourceResponseKind } from '../../domain/enums';
 import { CLOCK, type Clock } from '../../domain/interfaces/clock.interface';
 import { SOURCE_CLIENT, type SourceClient } from '../../domain/interfaces/source-client.interface';
 import { classifyResponse } from '../../domain/polling/classify-response';
-import type { SourceResponse } from '../../domain/value-objects/source-response.value-object';
-import { findNextDueCompetitor } from '../../infra/data/knex/dal/competitor/find-next-due-competitor';
-import { setCompetitorDueAt } from '../../infra/data/knex/dal/competitor/set-competitor-due-at';
+import type { SourceResponse } from '../../domain/value-objects';
+import { findNextDueCompetitor, setCompetitorDueAt } from '../../infra/data/knex/dal/competitor';
 import { KNEX } from '../../infra/data/knex/knex.constants';
 import { RateGate } from '../../infra/source/rate-gate';
 import { BACKGROUND_WORK, type BackgroundWorkOptions } from '../background-work';

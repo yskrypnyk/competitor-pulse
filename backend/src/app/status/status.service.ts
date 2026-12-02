@@ -2,11 +2,11 @@ import { Inject, Injectable } from '@nestjs/common';
 import type { Knex } from 'knex';
 import { APP_CONFIG, type AppConfig } from '../../domain/interfaces/app-config.interface';
 import { CLOCK, type Clock } from '../../domain/interfaces/clock.interface';
-import { schedulerLagSeconds } from '../../domain/status/scheduler-lag';
-import { utcDay } from '../../domain/summary/utc-day';
-import type { SystemStatus } from '../../domain/value-objects/system-status.value-object';
-import { countDueCompetitors } from '../../infra/data/knex/dal/competitor/count-due-competitors';
-import { countLlmCalls } from '../../infra/data/knex/dal/llm-usage/count-llm-calls';
+import { schedulerLagSeconds } from '../../domain/status';
+import { utcDay } from '../../domain/summary/next-attempt';
+import type { SystemStatus } from '../../domain/value-objects';
+import { countDueCompetitors } from '../../infra/data/knex/dal/competitor';
+import { countLlmCalls } from '../../infra/data/knex/dal/llm-usage';
 import { KNEX } from '../../infra/data/knex/knex.constants';
 import { PollingScheduler } from '../polling/polling-scheduler.service';
 

@@ -1,8 +1,7 @@
 import { PollError, PollStatus, SourceResponseKind } from '../enums';
-import { normaliseText } from '../listing/normalise-text';
+import { normaliseText } from '../listing/text';
 import { parsePrice } from '../listing/parse-price';
-import type { PollResult } from '../value-objects/poll-result.value-object';
-import type { SourceResponse } from '../value-objects/source-response.value-object';
+import type { PollResult, SourceResponse } from '../value-objects';
 
 const failed = (error: PollError): PollResult => ({ status: PollStatus.FAILED, error });
 
@@ -59,4 +58,20 @@ export function classifyResponse(response: SourceResponse): PollResult {
     return { status: PollStatus.INCOMPLETE, listing: { title, tagline, price, description } };
   }
   return { status: PollStatus.OK, listing: { title, tagline, price, description } };
+}
+
+/** R2.6: the wait time when the `Retry-After` header is missing or is not a positive number. */
+const DEFAULT_RETRY_AFTER_MS = 1000;
+
+/**
+ * Gives the wait time, in milliseconds, of a `429` answer (R2.5, R2.6).
+ * `header` is the value of the `Retry-After` header in seconds, or `null` if the answer has none.
+ */
+export function retryAfterMs(header: string | null): number {
+  const text = header?.trim() ?? '';
+  if (!/^\d+(\.\d+)?$/.test(text)) {
+    return DEFAULT_RETRY_AFTER_MS;
+  }
+  const seconds = Number(text);
+  return seconds > 0 ? Math.ceil(seconds * 1000) : DEFAULT_RETRY_AFTER_MS;
 }

@@ -7,7 +7,7 @@ import type { PollStatus } from '../../../../domain/enums';
 
 /**
  * Stores a new competitor. The database makes its internal identity.
- * Gives `null`, and stores nothing, if a competitor with this public id exists (R1.5).
+ * Gives `null`, and stores nothing, if a competitor with this public id exists.
  */
 export async function addCompetitor(
   services: { knex: Knex },
@@ -52,8 +52,8 @@ interface DueSummaryRow {
 
 /**
  * Counts the due competitors that have no poll in progress, and gives the earliest due time
- * of those competitors (R8.8). A competitor is due when its due time is not later than `now`
- * (R2.2). `earliestDueAt` is `null` if the count is 0.
+ * of those competitors. A competitor is due when its due time is not later than `now`.
+ * `earliestDueAt` is `null` if the count is 0.
  */
 export async function countDueCompetitors(
   services: { knex: Knex },
@@ -82,9 +82,9 @@ export async function findCompetitorByPublicId(
 }
 
 /**
- * Gives the due competitor with the earliest due time (R2.2, R2.3), or `null` if none is due.
+ * Gives the due competitor with the earliest due time, or `null` if none is due.
  * A competitor is due when its due time is not later than `now`.
- * `inProgress` has the internal identities that have a poll in progress (R2.10).
+ * `inProgress` has the internal identities that have a poll in progress.
  */
 export async function findNextDueCompetitor(
   services: { knex: Knex },
@@ -100,7 +100,7 @@ export async function findNextDueCompetitor(
   return row === undefined ? null : toCompetitor(row);
 }
 
-/** Gives all competitors, in the order of their public ids, ascending (R8.1). */
+/** Gives all competitors, in the order of their public ids, ascending. */
 export async function listCompetitors(services: { knex: Knex }): Promise<Competitor[]> {
   // The "C" collation gives the order of the character codes. Thus the order does not depend
   // on the locale of the database. The query builder has no collation option.
@@ -164,7 +164,6 @@ export async function updateCompetitorAfterPoll(
     lastListingId: string | null;
     /** The listed flag after the poll. `null` is "not set". */
     listed: boolean | null;
-    /** The new due time (R2.1). */
     dueAt: Date;
     lastPolledAt: Date;
     lastStatus: PollStatus;

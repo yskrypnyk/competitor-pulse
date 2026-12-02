@@ -1,6 +1,6 @@
 import { BadRequestException } from '@nestjs/common';
+import { z } from 'zod';
 
-/** The validated query parameters of the snapshots request (R8.6). */
 export interface ListSnapshotsQuery {
   readonly limit: number;
   /** `null` if the request has no `before`. */
@@ -10,56 +10,37 @@ export interface ListSnapshotsQuery {
 const DEFAULT_LIMIT = 50;
 const MAX_LIMIT = 200;
 
+const LIMIT_MESSAGE = `The limit is not valid. It is an integer from 1 to ${MAX_LIMIT}.`;
+const BEFORE_MESSAGE = 'The before value is not valid. It is an ISO 8601 time.';
+
 /**
- * An ISO 8601 date and time with a time zone, for example `2026-09-10T12:00:00.000Z` or
- * `2026-09-10T14:00:00+02:00`. The API sends its times in this form, so the frontend can send
- * a `fetchedAt` value back with no change.
+ * A parameter that comes two times is an array, so the schema refuses it.
+ * `before` has a time zone, for example `2026-09-10T12:00:00.000Z` or `2026-09-10T14:00:00+02:00`.
+ * The API sends its times in this form, so the frontend can send a `fetchedAt` value back.
  */
-const ISO_TIME = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d{1,3})?(Z|[+-]\d{2}:\d{2})$/;
-
-function parseLimit(value: unknown): number {
-  if (value === undefined) {
-    return DEFAULT_LIMIT;
-  }
-  if (typeof value === 'string' && /^\d{1,3}$/.test(value)) {
-    const limit = Number(value);
-    if (limit >= 1 && limit <= MAX_LIMIT) {
-      return limit;
-    }
-  }
-  throw new BadRequestException(`The limit is not valid. It is an integer from 1 to ${MAX_LIMIT}.`);
-}
-
-function parseBefore(value: unknown): Date | null {
-  if (value === undefined) {
-    return null;
-  }
-  if (typeof value === 'string' && ISO_TIME.test(value)) {
-    const before = new Date(value);
-    // A date such as 30 February has the correct form and is not a time.
-    if (!Number.isNaN(before.getTime()) && sameCalendarDay(value, before)) {
-      return before;
-    }
-  }
-  throw new BadRequestException('The before value is not valid. It is an ISO 8601 time.');
-}
-
-/** `Date` accepts `2026-02-30` and gives 2 March. This refuses such a text. */
-function sameCalendarDay(text: string, time: Date): boolean {
-  const day = Number(text.slice(8, 10));
-  const offsetMatch = /([+-])(\d{2}):(\d{2})$/.exec(text);
-  const offsetMinutes =
-    offsetMatch === null
-      ? 0
-      : (offsetMatch[1] === '-' ? -1 : 1) * (Number(offsetMatch[2]) * 60 + Number(offsetMatch[3]));
-  const local = new Date(time.getTime() + offsetMinutes * 60_000);
-  return local.getUTCDate() === day;
-}
+const limitSchema = z
+  .string()
+  .regex(/^\d+$/)
+  .transform(Number)
+  .pipe(z.number().int().min(1).max(MAX_LIMIT))
+  .optional();
+const beforeSchema = z.iso
+  .datetime({ offset: true })
+  .transform((value) => new Date(value))
+  .optional();
 
 /**
- * Reads `limit` and `before` from the query of the snapshots request (R8.6).
- * A value that is not valid gives `400` (R8.7). A parameter that comes two times is not valid.
+ * Reads `limit` and `before` from the query of the snapshots request.
+ * A value that is not valid gives `400`.
  */
 export function parseListSnapshotsQuery(query: Record<string, unknown>): ListSnapshotsQuery {
-  return { limit: parseLimit(query.limit), before: parseBefore(query.before) };
+  const limit = limitSchema.safeParse(query.limit);
+  if (!limit.success) {
+    throw new BadRequestException(LIMIT_MESSAGE);
+  }
+  const before = beforeSchema.safeParse(query.before);
+  if (!before.success) {
+    throw new BadRequestException(BEFORE_MESSAGE);
+  }
+  return { limit: limit.data ?? DEFAULT_LIMIT, before: before.data ?? null };
 }

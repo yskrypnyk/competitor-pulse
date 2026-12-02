@@ -3,9 +3,7 @@ import { MAX_SUMMARY_LENGTH } from './parse-summary-answer';
 
 /** The two texts of one LLM call. */
 export interface SummaryRequest {
-  /** The instructions (R6.9a). */
   readonly system: string;
-  /** The data only (R6.9, R6.9a). */
   readonly user: string;
 }
 
@@ -19,13 +17,13 @@ const SYSTEM_TEXT = [
   'Answer with the summary text only.',
 ].join('\n');
 
-/** One line of the change list: `<field>: <from> -> <to>` (R6.9b). */
+/** One line of the change list: `<field>: <from> -> <to>`. */
 function changeLine(change: SummaryItem['changes'][number]): string {
   return `${change.field}: ${change.from} -> ${change.to}`;
 }
 
 /**
- * Writes the request texts for one snapshot (R6.9 to R6.9b).
+ * Writes the request texts for one snapshot.
  * The user text starts with the change list. The competitor id and the snapshot id follow it.
  */
 export function buildSummaryRequest(item: SummaryItem): SummaryRequest {

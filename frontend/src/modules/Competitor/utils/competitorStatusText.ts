@@ -7,7 +7,7 @@ const STATUS_TEXT: Readonly<Record<PollStatus, string>> = {
   FAILED: 'Last poll failed',
 };
 
-/** The status text of a competitor in the list view (R9.3). */
+/** The status text of a competitor in the list view. */
 export function competitorStatusText(competitor: Pick<Competitor, 'lastStatus'>): string {
   return competitor.lastStatus === null
     ? 'Waiting for the first poll'

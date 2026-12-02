@@ -133,7 +133,7 @@ The add request does not ask the source. The backend accepts each valid id, and 
 - The backend has four layers: `api`, `app`, `domain` and `infra`. A lint rule checks the imports between them (plan section 2.2).
 - Each rule that decides something is a pure function in `domain`, with a unit test.
 - Database access is plain query functions with the signature `fn(services: { knex }, params)`, with no repository classes. A transaction is one more `knex` value. Each table has one file of query functions in `backend/src/infra/data/knex/dal`.
-- The clock, the source client and the LLM connector are interfaces, so tests replace them with fakes.
+- The clock and the LLM connector are interfaces, so tests replace them with fakes. Tests of the source client use a fake source server.
 
 ## The production numbers
 

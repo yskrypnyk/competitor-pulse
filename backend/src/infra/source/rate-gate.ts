@@ -4,7 +4,7 @@ import { APP_CONFIG, type AppConfig } from '../../domain/interfaces/app-config.i
 import { CLOCK, type Clock } from '../../domain/interfaces/clock.interface';
 
 /**
- * Limits the starts of the requests to the source, for all competitors together (R2.4).
+ * Limits the starts of the requests to the source, for all competitors together.
  * It holds one value: the earliest time of the next request start.
  * This is correct for one backend process only.
  */

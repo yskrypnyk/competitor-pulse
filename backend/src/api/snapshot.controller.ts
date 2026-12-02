@@ -7,7 +7,6 @@ import { type SnapshotResponse, toSnapshotResponse } from './dto/snapshot.dto';
 export class SnapshotController {
   constructor(private readonly snapshots: SnapshotService) {}
 
-  /** R8.5 to R8.7. */
   @Get()
   async list(
     @Param('id') id: string,

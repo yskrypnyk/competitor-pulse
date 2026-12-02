@@ -85,16 +85,6 @@ describe('StatusController: GET /api/status (R8.8)', () => {
     expect(await status()).toMatchObject({ llm: { callsToday: 3, dailyCap: 2000 } });
   });
 
-  it('counts a usage record of a call that has no result yet', async () => {
-    await app.knex('llm_usage').insert({
-      called_at: at(0),
-      model: 'mock-llm',
-      result: null,
-    });
-
-    expect(await status()).toMatchObject({ llm: { callsToday: 1 } });
-  });
-
   it('gives the cap of the configuration', async () => {
     await app.close();
     app = await createTestApp({ LLM_DAILY_CAP: '7' });

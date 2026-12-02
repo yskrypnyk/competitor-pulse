@@ -8,7 +8,7 @@ This file states the design of the system in `spec.md`. The requirement ids (for
 
 | Part | Choice | Reason |
 | --- | --- | --- |
-| Backend | Node.js 22, TypeScript (strict), NestJS 11 | The brief prefers TypeScript. NestJS has modules and dependency injection. The tests use dependency injection to replace the LLM connector, the source client and the clock. |
+| Backend | Node.js 22, TypeScript (strict), NestJS 11 | The brief prefers TypeScript. NestJS has modules and dependency injection. The tests use dependency injection to replace the LLM connector and the clock. |
 | Database | PostgreSQL 17 | A real database with transactions and row locks. |
 | Migrations | Knex 3 | The brief names Knex. One command applies all migrations. |
 | Database access | Knex query builder, no ORM | The queries are few and specific. One file, `knex.tables.ts`, holds the table names and the row types. |
@@ -70,7 +70,7 @@ backend/src/
     competitor.ts             validate-competitor-id, changed in the last 24 hours
     retention.ts              the age limit of the retention job
     status.ts                 the lag of the scheduler
-    interfaces/               ports: clock, source client, LLM connector, configuration
+    interfaces/               ports: clock, LLM connector, configuration
     listing/                  text (normalise, compare), parse-price (parse, compare), format-price
     polling/                  classify-response (with the Retry-After time), decide-change
     summary/                  initial-summary, build-summary-request, parse-summary-answer, next-attempt (with the UTC day)
@@ -81,7 +81,7 @@ backend/src/
         dal/                  query functions: one file for each table (competitor.ts, listing.ts, llm-usage.ts, snapshot.ts)
       mappers/                database row to entity, and entity to row
     source/                   HTTP client of the source, rate gate
-    llm/                      LLM connector, usage recorder (R11)
+    llm/                      LLM connector, with the usage record of each call (R11)
     clock/                    system clock
     utils/                    general helpers that have no rule of the service (for example sleep)
 backend/test/
@@ -101,7 +101,7 @@ Rules for the layers:
 | `api` | Controllers and DTOs. No rules of the service. | `app` and `domain`. |
 
 - An ESLint rule (`no-restricted-imports` for each layer folder) fails the linter if a file breaks the "Can import from" column.
-- **Interfaces.** An interface in `domain/interfaces` is for a part that a test replaces with a fake: the clock, the source client and the LLM connector. One file for each interface (`clock.interface.ts`). A type that one file uses stays in that file.
+- **Interfaces.** An interface in `domain/interfaces` is for a part that a test replaces with a fake: the clock and the LLM connector. The source client has no interface: the tests use a fake source server. One file for each interface (`clock.interface.ts`). A type that one file uses stays in that file.
 - **Database access.** There is no repository interface and no repository class. A query function has the signature `fn(services: { knex }, params)`. The `knex` value is the Knex instance or a transaction, so one transaction can call many query functions. A service injects the Knex instance and calls the functions. Tests use a real PostgreSQL, not a fake of these functions.
 - **Enums.** All enums are in `domain/enums.ts`.
 - **Small files.** A rule with logic has its own file and its own unit test. A small rule is in the file of the rule that it is next to. Each table has one file of query functions and one integration test.
@@ -219,7 +219,7 @@ Because only this loop makes LLM calls and it makes one at a time (R6.5), the co
 ### 3.4 LLM connector
 
 - The interface `LlmConnector` is in `domain/interfaces`. Its implementation is in `infra/llm`. It has one method: `complete({ system, user })`. It returns `{ ok: true, text }` or `{ ok: false, error }` (R11.2).
-- It inserts the usage record, sends the request with `fetch` and a timeout, then updates the record (R11.7).
+- It inserts the usage record, then sends the request with `fetch` and a timeout. It does not update the record after the call (R11.7).
 - It is the only file that reads `LLM_BASE_URL`, `LLM_API_KEY` and `LLM_MODEL` (R11.3).
 - Tests replace it with `FakeLlmConnector` through NestJS dependency injection (R11.10).
 
@@ -308,9 +308,6 @@ Indexes:
 | `id` | `bigserial` primary key |
 | `called_at` | `timestamptz` |
 | `model` | `text` |
-| `result` | `text` null |
-| `duration_ms` | `integer` null |
-| `prompt_tokens`, `completion_tokens` | `integer` null |
 
 Index: `(called_at)`. It has no reference to a competitor (R11.8).
 

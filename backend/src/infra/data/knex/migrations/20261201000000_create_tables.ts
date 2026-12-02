@@ -29,7 +29,7 @@ export async function up(knex: Knex): Promise<void> {
     table.text('last_status').checkIn(POLL_STATUSES, 'competitors_last_status_check');
     table.timestamp('last_changed_at', timestamptz);
 
-    // The scheduler: due competitors in the order of their due times (R2.2, R2.3).
+    // The scheduler: due competitors in the order of their due times.
     table.index(['due_at'], 'competitors_due_at_idx');
     // The retention job: is a listing the last listing of a competitor?
     table.index(['last_listing_id'], 'competitors_last_listing_id_idx');
@@ -99,13 +99,13 @@ export async function up(knex: Knex): Promise<void> {
     table.index(['fetched_at'], 'snapshots_summary_pending_idx', {
       predicate: knex.whereRaw("summary_status = 'PENDING'"),
     });
-    // The retention job: snapshots older than the limit (R7.2).
+    // The retention job: snapshots older than the limit.
     table.index(['fetched_at'], 'snapshots_fetched_at_idx');
     // The retention job: does a snapshot use a listing?
     table.index(['listing_id'], 'snapshots_listing_id_idx');
   });
 
-  // The timeline and its pages (R8.5, R8.6). The schema builder has no option for the
+  // The timeline and its pages. The schema builder has no option for the
   // order of an index column, so this one index is SQL text.
   await knex.schema.raw(
     'CREATE INDEX snapshots_competitor_id_fetched_at_idx ON snapshots (competitor_id, fetched_at DESC)',
@@ -115,14 +115,8 @@ export async function up(knex: Knex): Promise<void> {
     table.bigIncrements('id');
     table.timestamp('called_at', timestamptz).notNullable();
     table.text('model').notNullable();
-    table
-      .text('result')
-      .checkIn(['OK', 'TIMEOUT', 'ERROR', 'INVALID_RESPONSE'], 'llm_usage_result_check');
-    table.integer('duration_ms');
-    table.integer('prompt_tokens');
-    table.integer('completion_tokens');
 
-    // The daily count (R6.10) and the retention job (R11.9).
+    // The daily count and the retention job.
     table.index(['called_at'], 'llm_usage_called_at_idx');
   });
 }

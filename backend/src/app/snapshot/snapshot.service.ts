@@ -6,7 +6,6 @@ import { findCompetitorByPublicId } from '../../infra/data/knex/dal/competitor';
 import { listSnapshots } from '../../infra/data/knex/dal/snapshot';
 import { KNEX } from '../../infra/data/knex/knex.constants';
 
-/** The history of a competitor (R7, R8.5). */
 @Injectable()
 export class SnapshotService {
   constructor(@Inject(KNEX) private readonly knex: Knex) {}

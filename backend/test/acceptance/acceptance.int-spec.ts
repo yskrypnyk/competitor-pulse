@@ -402,7 +402,6 @@ describe('Acceptance tests (R10.8)', () => {
       [0, 1, 2].map(() => ({
         called_at: app.clock.now(),
         model: 'fake',
-        result: 'TIMEOUT' as const,
       })),
     );
     const status = await request(app.server).get('/api/status').expect(200);

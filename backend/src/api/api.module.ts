@@ -9,7 +9,7 @@ import { HealthController } from './health.controller';
 import { SnapshotController } from './snapshot.controller';
 import { StatusController } from './status.controller';
 
-/** The HTTP API (R8): the controllers and the error answers. */
+/** The HTTP API: the controllers and the error answers. */
 @Module({
   imports: [CompetitorModule, SnapshotModule, StatusModule],
   controllers: [HealthController, CompetitorController, SnapshotController, StatusController],

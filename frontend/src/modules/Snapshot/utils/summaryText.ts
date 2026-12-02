@@ -27,7 +27,7 @@ function notNeededText(snapshot: SummaryTextInput): string {
   }
 }
 
-/** The summary text of a snapshot in the timeline view (R9.7). */
+/** The summary text of a snapshot in the timeline view. */
 export function summaryText(snapshot: SummaryTextInput): string {
   switch (snapshot.summaryStatus) {
     case 'READY':

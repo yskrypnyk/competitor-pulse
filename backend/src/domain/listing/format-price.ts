@@ -18,7 +18,7 @@ function formatAmount(amountCents: number): string {
 }
 
 /**
- * Gives the price text that a snapshot and a change list show (R4.8).
+ * Gives the price text that a snapshot and a change list show.
  * Thus two formats of one price give the same text.
  */
 export function formatPrice(detail: PriceDetail): string {

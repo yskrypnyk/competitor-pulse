@@ -158,10 +158,7 @@ describe('schema', () => {
           'last_changed_at',
         ],
       ],
-      [
-        'llm_usage',
-        ['id', 'called_at', 'model', 'result', 'duration_ms', 'prompt_tokens', 'completion_tokens'],
-      ],
+      ['llm_usage', ['id', 'called_at', 'model']],
     ])('%s has these columns in this order', async (table, columns) => {
       const rows = await knex<{
         table_schema: string;
@@ -357,17 +354,6 @@ describe('schema', () => {
       await insertSnapshot(knex, competitorId, listingId);
 
       await expect(setColumn(knex, table, column, value)).rejects.toMatchObject({
-        code: CHECK_VIOLATION,
-      });
-    });
-
-    it.each([['result', 'CRASH']])('llm_usage.%s does not accept %p', async (column, value) => {
-      await knex('llm_usage').insert({
-        called_at: T0,
-        model: 'mock-llm',
-      });
-
-      await expect(setColumn(knex, 'llm_usage', column, value)).rejects.toMatchObject({
         code: CHECK_VIOLATION,
       });
     });

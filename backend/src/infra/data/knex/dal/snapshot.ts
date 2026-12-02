@@ -10,7 +10,7 @@ import {
 import type { Snapshot } from '../../../../domain/entities';
 
 /**
- * Removes one group of snapshots whose `fetchedAt` is earlier than `before` (R7.2).
+ * Removes one group of snapshots whose `fetchedAt` is earlier than `before`.
  * Gives the number of removed snapshots. The caller repeats it until the number is 0.
  * A group of a limited size keeps each statement short.
  */
@@ -36,8 +36,8 @@ type ReadySummaryRow = Pick<SnapshotRow, 'id' | 'changes' | 'summary_attempts'> 
 };
 
 /**
- * Gives the `PENDING` snapshot that is ready for summary work at `now` (R6.4) and has the
- * earliest `fetchedAt` (R6.6), or `null`. A snapshot is ready if it has no retry time, or if its
+ * Gives the `PENDING` snapshot that is ready for summary work at `now` and has the
+ * earliest `fetchedAt`, or `null`. A snapshot is ready if it has no retry time, or if its
  * retry time is not later than `now`.
  */
 export async function findReadySummary(
@@ -89,7 +89,7 @@ export async function insertSnapshot(
 }
 
 /**
- * Gives the snapshots of one competitor, newest first (R8.5), each with the fields of its listing.
+ * Gives the snapshots of one competitor, newest first, each with the fields of its listing.
  * It uses the index on `(competitor_id, fetched_at DESC)`.
  *
  * @param params.competitorId The internal identity of the competitor.
@@ -126,7 +126,7 @@ export async function listSnapshots(
 }
 
 /**
- * Sets `CAP_REACHED` on each `PENDING` snapshot that is ready at `now` (R6.11).
+ * Sets `CAP_REACHED` on each `PENDING` snapshot that is ready at `now`.
  * A snapshot that waits for its retry time stays `PENDING`. Gives the number of snapshots.
  */
 export async function markReadySummariesCapReached(
@@ -143,7 +143,7 @@ export async function markReadySummariesCapReached(
 }
 
 /**
- * Writes the result of one attempt for one `PENDING` snapshot (R6.19, R6.20).
+ * Writes the result of one attempt for one `PENDING` snapshot.
  * It changes no other snapshot. If the user removed the snapshot during the call, it changes
  * nothing (R1.20a). Gives `true` if it changed the snapshot.
  */

@@ -8,7 +8,7 @@ import { SummaryText } from './SummaryText';
 /** The text for a listing field that the snapshot does not have. */
 const NO_VALUE = 'None';
 
-/** One snapshot in the timeline view (R9.6, R9.7). */
+/** One snapshot in the timeline view. */
 export function SnapshotCard({ snapshot }: { readonly snapshot: Snapshot }): ReactElement {
   const headingId = useId();
   return (

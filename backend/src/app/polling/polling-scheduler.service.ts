@@ -9,11 +9,11 @@ import type { Knex } from 'knex';
 import type { Competitor } from '../../domain/entities';
 import { SourceResponseKind } from '../../domain/enums';
 import { CLOCK, type Clock } from '../../domain/interfaces/clock.interface';
-import { SOURCE_CLIENT, type SourceClient } from '../../domain/interfaces/source-client.interface';
 import { classifyResponse } from '../../domain/polling/classify-response';
 import type { SourceResponse } from '../../domain/value-objects';
 import { findNextDueCompetitor, setCompetitorDueAt } from '../../infra/data/knex/dal/competitor';
 import { KNEX } from '../../infra/data/knex/knex.constants';
+import { HttpSourceClient } from '../../infra/source/http-source-client';
 import { RateGate } from '../../infra/source/rate-gate';
 import { BACKGROUND_WORK, type BackgroundWorkOptions } from '../background-work';
 import { PollService } from './poll.service';
@@ -33,7 +33,7 @@ const TOO_MANY_REQUESTS = 429;
 @Injectable()
 export class PollingScheduler implements OnApplicationBootstrap, OnModuleDestroy {
   private readonly logger = new Logger(PollingScheduler.name);
-  /** The internal identities with a poll in progress (R2.10), each with the work of its poll. */
+  /** The internal identities with a poll in progress, each with the work of its poll. */
   private readonly inProgress = new Map<string, Promise<void>>();
   /** Aborts the waits of the loop and the requests in progress. `null` when the loop is off. */
   private stopper: AbortController | null = null;
@@ -42,7 +42,7 @@ export class PollingScheduler implements OnApplicationBootstrap, OnModuleDestroy
   constructor(
     @Inject(KNEX) private readonly knex: Knex,
     @Inject(CLOCK) private readonly clock: Clock,
-    @Inject(SOURCE_CLIENT) private readonly source: SourceClient,
+    private readonly source: HttpSourceClient,
     @Inject(BACKGROUND_WORK) private readonly options: BackgroundWorkOptions,
     private readonly gate: RateGate,
     private readonly polls: PollService,
@@ -63,7 +63,7 @@ export class PollingScheduler implements OnApplicationBootstrap, OnModuleDestroy
     return this.inProgress.size;
   }
 
-  /** The internal identities of the competitors with a poll in progress (R2.10, R8.8). */
+  /** The internal identities of the competitors with a poll in progress. */
   competitorsInProgress(): string[] {
     return [...this.inProgress.keys()];
   }
@@ -175,7 +175,7 @@ export class PollingScheduler implements OnApplicationBootstrap, OnModuleDestroy
   }
 
   /**
-   * After an error, moves the due time as a poll does (R2.1).
+   * After an error, moves the due time as a poll does.
    * If not, the competitor stays due, and the loop polls it again and again with no wait.
    */
   private async postpone(competitor: Competitor, fetchedAt: Date): Promise<void> {

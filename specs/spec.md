@@ -385,11 +385,8 @@ The frontend uses React. It has no styling requirements.
 | --- | --- |
 | `calledAt` | Start time of the call. |
 | `model` | The `LLM_MODEL` value at the time of the call. |
-| `result` | `OK`, or the error from R6.12. A failure in R6.18 or R6.19 does not change this value. `null` while the call is in progress, and after R6.24. |
-| `durationMs` | Time from the start of the call to its result. |
-| `promptTokens`, `completionTokens` | The values from the `usage` object of the answer. `null` if the answer has none. |
 
-- **R11.7** The connector stores the usage record before it sends the request. It adds the result when the call ends.
+- **R11.7** The connector stores the usage record before it sends the request. It does not change the record after the call. Thus a call that does not end still counts.
 - **R11.8** When the user removes a competitor, the system keeps the usage records. Thus the daily count does not decrease.
 - **R11.9** R7.2 also applies to usage records. The time field is `calledAt`.
 - **R11.10** Automated tests use the provided mock LLM or a test double of the connector. No automated test calls a paid provider.
@@ -445,7 +442,8 @@ The brief gives four production numbers. They do not agree.
 - Batches: more than one snapshot in one LLM call, with an answer in JSON (section 4).
 - A wait for a later day for `CAP_REACHED` snapshots, and LLM call priority (section 4).
 - A connector for a provider that does not use the OpenAI Chat Completions format. Such a provider needs a second adapter behind the function in R11.2.
-- More than one type of LLM call, model selection, a fallback model, and a cost calculation from the usage records.
+- More than one type of LLM call, model selection, and a fallback model.
+- A record of the result, the duration and the tokens of each LLM call. A cost calculation needs these values.
 - A second try for `FAILED` or `CAP_REACHED` summaries.
 - Detection of a text change in uppercase and lowercase only (R4.12).
 - A rule that accepts a field as empty after many `INCOMPLETE` polls. An `INCOMPLETE` poll is always a fault.

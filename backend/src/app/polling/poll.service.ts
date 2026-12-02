@@ -23,8 +23,8 @@ export class PollService {
    * The snapshot exists after it. Summary work starts later and in a different transaction, so
    * a failure in the summary work cannot remove the snapshot (R3.6).
    *
-   * @param params.competitorId The internal identity of the competitor (R1.20).
-   * @param params.fetchedAt The start time of the request (R3.3).
+   * @param params.competitorId The internal identity of the competitor.
+   * @param params.fetchedAt The start time of the request.
    */
   async record(params: {
     competitorId: string;
@@ -88,7 +88,7 @@ export class PollService {
     });
   }
 
-  /** R2.1: the start time of the poll plus the poll interval. */
+  /** The start time of the poll plus the poll interval. */
   nextDueAt(pollStartedAt: Date): Date {
     return new Date(pollStartedAt.getTime() + this.config.pollIntervalSeconds * 1000);
   }

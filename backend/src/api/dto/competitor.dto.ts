@@ -1,7 +1,6 @@
 import type { PollStatus } from '../../domain/enums';
 import type { CompetitorOverview } from '../../domain/value-objects';
 
-/** The `Competitor` object of the API (R8.1). All times are ISO 8601 in UTC. */
 export interface CompetitorResponse {
   /** The id that the user sent. The internal identity is not in the API. */
   readonly id: string;

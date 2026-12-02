@@ -1,4 +1,3 @@
-/** The validated configuration of the backend (R10.4). */
 export interface AppConfig {
   readonly port: number;
   readonly databaseUrl: string;

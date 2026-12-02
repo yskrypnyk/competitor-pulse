@@ -107,7 +107,6 @@ describe('RetentionService (R7.2, R7.3, R11.9, plan 3.5)', () => {
     await app.knex('llm_usage').insert({
       called_at: calledAt,
       model: 'mock-llm',
-      result: 'OK',
     });
   };
 

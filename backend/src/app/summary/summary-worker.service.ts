@@ -27,7 +27,7 @@ import {
 import { KNEX } from '../../infra/data/knex/knex.constants';
 import { BACKGROUND_WORK, type BackgroundWorkOptions } from '../background-work';
 
-/** R6.3a: the maximum time from the end of a pass to the start of the next pass. */
+/** The maximum time from the end of a pass to the start of the next pass. */
 const PASS_WAIT_MS = 5000;
 
 /**
@@ -97,7 +97,7 @@ export class SummaryWorker implements OnApplicationBootstrap, OnModuleDestroy {
   }
 
   /**
-   * Does one pass (R6.3a): the comparison with the cap (R6.11), then one LLM call for one
+   * Does one pass: the comparison with the cap, then one LLM call for one
    * snapshot if the cap permits it. Gives `true` if the pass made an LLM call.
    */
   async runPass(stop?: AbortSignal): Promise<boolean> {
@@ -137,7 +137,7 @@ export class SummaryWorker implements OnApplicationBootstrap, OnModuleDestroy {
     return true;
   }
 
-  /** Writes the result of this attempt for one snapshot (R6.19, R6.20, R6.21). */
+  /** Writes the result of this attempt for one snapshot. */
   private async write(item: PendingSummary, result: SummaryResult, now: Date): Promise<void> {
     const services = { knex: this.knex };
     const attempts = item.attempts + 1;

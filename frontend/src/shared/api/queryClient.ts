@@ -4,7 +4,7 @@ import { ApiError } from './apiError';
 
 const MAX_RETRIES = 2;
 
-/** The two views request their data again at this interval while they are open (R9.9). */
+/** The two views request their data again at this interval while they are open. */
 export const REFRESH_INTERVAL_MS = 5_000;
 
 /**

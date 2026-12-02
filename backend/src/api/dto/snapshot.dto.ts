@@ -1,15 +1,9 @@
 import type { Snapshot } from '../../domain/entities';
-import type {
-  ChangeField,
-  PollError,
-  PollStatus,
-  PricePeriod,
-  SummaryError,
-  SummaryStatus,
-} from '../../domain/enums';
+import type { PollError, PollStatus, SummaryError, SummaryStatus } from '../../domain/enums';
 import { formatPrice } from '../../domain/listing/format-price';
+import type { ChangeEntry, PriceDetail } from '../../domain/value-objects';
 
-/** The `Snapshot` object of the API (R8). All times are ISO 8601 in UTC. */
+/** The `Snapshot` object of the API. All times are ISO 8601 in UTC. */
 export interface SnapshotResponse {
   /** A string, because the stored id can be larger than a JavaScript number. */
   readonly id: string;
@@ -21,20 +15,11 @@ export interface SnapshotResponse {
   /** The price text of R4.8. */
   readonly price: string | null;
   /** `null` if `price` is `null`. */
-  readonly priceDetail: {
-    readonly originalText: string;
-    readonly amountCents: number | null;
-    readonly currency: string | null;
-    readonly period: PricePeriod | null;
-  } | null;
+  readonly priceDetail: PriceDetail | null;
   readonly description: string | null;
   readonly changed: boolean;
   readonly firstListing: boolean;
-  readonly changes: readonly {
-    readonly field: ChangeField;
-    readonly from: string;
-    readonly to: string;
-  }[];
+  readonly changes: readonly ChangeEntry[];
   readonly summary: string | null;
   readonly summaryStatus: SummaryStatus;
   readonly summaryError: SummaryError | null;
@@ -50,23 +35,11 @@ export function toSnapshotResponse(snapshot: Snapshot): SnapshotResponse {
     title: listing.title,
     tagline: listing.tagline,
     price: listing.price === null ? null : formatPrice(listing.price),
-    priceDetail:
-      listing.price === null
-        ? null
-        : {
-            originalText: listing.price.originalText,
-            amountCents: listing.price.amountCents,
-            currency: listing.price.currency,
-            period: listing.price.period,
-          },
+    priceDetail: listing.price,
     description: listing.description,
     changed: snapshot.changed,
     firstListing: snapshot.firstListing,
-    changes: snapshot.changes.map((change) => ({
-      field: change.field,
-      from: change.from,
-      to: change.to,
-    })),
+    changes: snapshot.changes,
     summary: snapshot.summary,
     summaryStatus: snapshot.summaryStatus,
     summaryError: snapshot.summaryError,

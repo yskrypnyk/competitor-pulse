@@ -101,7 +101,6 @@ describe('SummaryWorker (R6.3 to R6.5, R6.10 to R6.13, R6.20 to R6.24)', () => {
       Array.from({ length: count }, () => ({
         called_at: time,
         model: 'mock-llm',
-        result: 'OK' as const,
       })),
     );
   };
@@ -369,11 +368,7 @@ describe('SummaryWorker (R6.3 to R6.5, R6.10 to R6.13, R6.20 to R6.24)', () => {
       await app.clock.advance(4000);
       await worker.runPass();
 
-      expect(await app.knex('llm_usage').orderBy('id').pluck('result')).toEqual([
-        'ERROR',
-        'ERROR',
-        'ERROR',
-      ]);
+      expect(await app.knex('llm_usage').count({ count: '*' }).first()).toEqual({ count: '3' });
       expect(await snapshot(id)).toMatchObject({
         summary_status: 'FAILED',
         summary_error: 'ERROR',

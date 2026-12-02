@@ -6,7 +6,7 @@ import type { Competitor } from '../api';
 import { competitorStatusText } from '../utils/competitorStatusText';
 import { RemoveCompetitorControl } from './RemoveCompetitorControl';
 
-/** One competitor in the list view (R9.1b, R9.2, R9.5). */
+/** One competitor in the list view. */
 export function CompetitorRow({ competitor }: { readonly competitor: Competitor }): ReactElement {
   return (
     <tr>

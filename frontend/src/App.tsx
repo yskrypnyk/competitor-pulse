@@ -4,7 +4,7 @@ import { Route, Routes } from 'react-router-dom';
 import { CompetitorListPage } from './pages/CompetitorListPage';
 import { CompetitorTimelinePage } from './pages/CompetitorTimelinePage';
 
-/** The two routes of the frontend (R9). */
+/** The two routes of the frontend. */
 export function App(): ReactElement {
   return (
     <Routes>

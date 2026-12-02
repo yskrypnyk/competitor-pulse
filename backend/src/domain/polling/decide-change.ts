@@ -4,16 +4,16 @@ import { pricesEqual } from '../listing/parse-price';
 import { textsEqual } from '../listing/text';
 import type { ChangeEntry, Listing, PollResult } from '../value-objects';
 
-/** What one poll means for a competitor (R5.1). */
+/** What one poll means for a competitor. */
 export interface ChangeDecision {
   readonly changed: boolean;
-  /** `true` only for the first listing that the system stores for the competitor (R5.5). */
+  /** `true` only for the first listing that the system stores for the competitor. */
   readonly firstListing: boolean;
   /** The change list. The order is `availability`, `title`, `tagline`, `price`, `description`. */
   readonly changes: readonly ChangeEntry[];
   /**
    * The last listing after this poll. `null` is `none`.
-   * It is also the listing that an `OK` snapshot shows (R5.4).
+   * It is also the listing that an `OK` snapshot shows.
    */
   readonly lastListing: Listing | null;
   /** `true` if `lastListing` is the listing of this poll. The caller then stores it. */
@@ -23,8 +23,8 @@ export interface ChangeDecision {
 }
 
 /**
- * The entries for the listing fields that are not equal (R4.9, R4.10), in a constant order.
- * `from` is from the last listing and `to` is from the new listing (R5.3).
+ * The entries for the listing fields that are not equal, in a constant order.
+ * `from` is from the last listing and `to` is from the new listing.
  */
 function fieldChanges(from: Listing, to: Listing): ChangeEntry[] {
   const changes: ChangeEntry[] = [];

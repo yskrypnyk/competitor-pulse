@@ -1,14 +1,13 @@
 import { Controller, Get } from '@nestjs/common';
 import { StatusService } from '../app/status/status.service';
-import { type StatusResponse, toStatusResponse } from './dto/status.dto';
+import type { SystemStatus } from '../domain/value-objects';
 
 @Controller('status')
 export class StatusController {
   constructor(private readonly statuses: StatusService) {}
 
-  /** R8.8. */
   @Get()
-  async status(): Promise<StatusResponse> {
-    return toStatusResponse(await this.statuses.status());
+  status(): Promise<SystemStatus> {
+    return this.statuses.status();
   }
 }

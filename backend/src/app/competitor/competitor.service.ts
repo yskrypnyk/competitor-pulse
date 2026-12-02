@@ -16,7 +16,7 @@ import {
 } from '../../infra/data/knex/dal/competitor';
 import { KNEX } from '../../infra/data/knex/knex.constants';
 
-/** The use cases of tracking (R1). */
+/** The use cases of tracking. */
 @Injectable()
 export class CompetitorService {
   constructor(
@@ -25,7 +25,7 @@ export class CompetitorService {
   ) {}
 
   /**
-   * Adds a competitor (R1.1 to R1.8). `id` is the value of the request, of any type.
+   * Adds a competitor. `id` is the value of the request, of any type.
    * This sends no request to the source: the first poll finds out if the source has the id (R1.7).
    */
   async add(id: unknown): Promise<Competitor> {
@@ -52,7 +52,7 @@ export class CompetitorService {
     return competitor;
   }
 
-  /** Lists all competitors in the order of their ids (R8.1). */
+  /** Lists all competitors in the order of their ids. */
   async list(): Promise<CompetitorOverview[]> {
     const competitors = await listCompetitors({ knex: this.knex });
     // One time for the full list, so that all competitors use the same time of the request.
@@ -64,7 +64,7 @@ export class CompetitorService {
   }
 
   /**
-   * Removes a competitor with its snapshots and its listings (R1.17 to R1.19).
+   * Removes a competitor with its snapshots and its listings.
    * The usage records of its LLM calls stay (R11.8).
    */
   async remove(id: string): Promise<void> {

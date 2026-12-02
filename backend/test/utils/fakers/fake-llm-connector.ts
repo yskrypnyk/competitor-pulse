@@ -26,7 +26,7 @@ export const answer = (text: string): LlmAnswer => ({ ok: true, text });
 export const failure = (error: SummaryError): LlmAnswer => ({ ok: false, error });
 
 /**
- * An LLM connector for the tests of the summary work (R11.10). It stores no usage record.
+ * An LLM connector for the tests of the summary work. It stores no usage record.
  * A test sets the next results and reads the calls. With no planned result, a call gives a
  * fixed summary.
  */

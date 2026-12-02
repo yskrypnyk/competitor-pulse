@@ -2,7 +2,7 @@ import type { ReactElement } from 'react';
 
 import type { ChangeEntry } from '../api';
 
-/** The change list of a snapshot (R5.3, R9.6). */
+/** The change list of a snapshot. */
 export function ChangeList({
   changes,
 }: {

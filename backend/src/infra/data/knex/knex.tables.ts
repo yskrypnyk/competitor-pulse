@@ -1,6 +1,5 @@
 import type { Knex } from 'knex';
 import type {
-  LlmResult,
   PollError,
   PollStatus,
   PricePeriod,
@@ -30,12 +29,10 @@ export type TableName = (typeof TableName)[keyof typeof TableName];
  */
 
 export interface CompetitorRow {
-  /** The internal identity (R1.20). The database makes it if the insert has none. */
   id: string;
   /** The id that the user sends. */
   public_id: string;
   created_at: Date;
-  /** The due time (R2.2). */
   due_at: Date;
   /** The last listing. `null` is `none`. */
   last_listing_id: string | null;
@@ -84,16 +81,10 @@ export interface SnapshotRow {
   summary_retry_at: Date | null;
 }
 
-/** One LLM call (R11.6). */
 export interface LlmUsageRow {
   id: string;
   called_at: Date;
   model: string;
-  /** `null` while the call is in progress. */
-  result: LlmResult | null;
-  duration_ms: number | null;
-  prompt_tokens: number | null;
-  completion_tokens: number | null;
 }
 
 /** JSON text for a `jsonb` column. */

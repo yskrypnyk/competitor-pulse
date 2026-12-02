@@ -1,18 +1,17 @@
 import { PricePeriod } from '../enums';
 import type { PriceDetail } from '../value-objects';
 
-/** R4.6a: the largest amount that the database column holds. */
+/** The largest amount that the database column holds. */
 const MAX_AMOUNT_CENTS = 2_147_483_647n;
 
-/** R4.5, condition 1. */
 const FREE_TEXTS: readonly string[] = ['free', 'free forever'];
 
 const CURRENCY_OF_SYMBOL: Readonly<Record<string, string>> = { $: 'USD', '€': 'EUR', '£': 'GBP' };
 
 /**
- * The full price text in lowercase (R4.4): currency, amount, period, in this order.
+ * The full price text in lowercase: currency, amount, period, in this order.
  * Spaces between the parts are optional. The period is optional here, because a free price
- * can have none (R4.5).
+ * can have none.
  *
  * - Currency: one of the three symbols, or three letters.
  * - Amount: digits, or groups of three digits after a comma, then a point and one or two decimals.
@@ -46,12 +45,12 @@ function periodOf(unit: string, forEachSeat: boolean): PricePeriod {
 }
 
 /**
- * Gives the price detail of a normalised price text (R4.3 to R4.7).
+ * Gives the price detail of a normalised price text.
  * A text that is not a parsed price and not a free price gives three `null` values.
  * This function does not throw: a price never causes a poll to fail (R4.6a).
  */
 export function parsePrice(originalText: string): PriceDetail {
-  // The lowercase copy is for the comparison only. The detail keeps the text of the source (R4.11).
+  // The lowercase copy is for the comparison only. The detail keeps the text of the source.
   const text = originalText.toLowerCase();
   if (FREE_TEXTS.includes(text)) {
     return { originalText, ...FREE };
@@ -86,7 +85,7 @@ export function parsePrice(originalText: string): PriceDetail {
 }
 
 /**
- * Compares two prices (R4.10).
+ * Compares two prices.
  * Two typed prices are equal if their typed values are identical. Thus a different format of
  * the same price is not a change (R4.12). Two prices with no amount are equal if their texts
  * are equal without regard to uppercase and lowercase.

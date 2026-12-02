@@ -4,14 +4,13 @@ import type { ChangeEntry, PartialListing, Listing } from './value-objects';
 /** A competitor that the user tracks. */
 export interface Competitor {
   /**
-   * The internal identity (R1.20). Polls and snapshots belong to it.
+   * The internal identity. Polls and snapshots belong to it.
    * The system never uses the same value again, and it never leaves the backend.
    */
   readonly internalId: string;
   /** The id that the user sent, for example `acme-crm`. The API sends it as `id`. */
   readonly publicId: string;
   readonly createdAt: Date;
-  /** The due time (R2.2). */
   readonly dueAt: Date;
   /** The stored listing that is the last listing. `null` is `none`. */
   readonly lastListingId: string | null;
@@ -28,12 +27,11 @@ export interface Competitor {
 /** The stored result of one poll. */
 export interface Snapshot {
   readonly id: string;
-  /** The start time of the request (R3.3). */
   readonly fetchedAt: Date;
   readonly status: PollStatus;
   readonly error: PollError | null;
   /**
-   * The listing fields (R3.1). An `OK` snapshot has the four fields of its stored listing.
+   * The listing fields. An `OK` snapshot has the four fields of its stored listing.
    * An `INCOMPLETE` snapshot has its present fields. All other snapshots have four `null` values.
    */
   readonly listing: PartialListing;

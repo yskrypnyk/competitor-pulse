@@ -30,7 +30,7 @@ function httpUrl(): z.ZodType<string, string> {
 }
 
 /**
- * The environment variables of the backend (R10.4).
+ * The environment variables of the backend.
  * `PORT` and `DATABASE_URL` are not in the table of R10.4. The backend needs them to start.
  */
 const environmentSchema = z.object({
@@ -61,7 +61,7 @@ export interface ConfigProblem {
   readonly reason: string;
 }
 
-/** One or more environment variables have a value that is not valid (R10.4a). */
+/** One or more environment variables have a value that is not valid. */
 export class ConfigError extends Error {
   /** The names of the variables that are not valid, in the order of the schema. */
   readonly variables: readonly string[];
@@ -100,7 +100,7 @@ export function readDatabaseUrl(env: Readonly<Record<string, string | undefined>
 }
 
 /**
- * Reads and validates the configuration (R10.4).
+ * Reads and validates the configuration.
  * A variable that is not set, or that is set to an empty text, gets its default value.
  * Throws a `ConfigError` that names each variable that is not valid.
  */

@@ -10,7 +10,6 @@ import { countLlmCalls } from '../../infra/data/knex/dal/llm-usage';
 import { KNEX } from '../../infra/data/knex/knex.constants';
 import { PollingScheduler } from '../polling/polling-scheduler.service';
 
-/** The state of the scheduler and of the LLM calls (R8.8). */
 @Injectable()
 export class StatusService {
   constructor(

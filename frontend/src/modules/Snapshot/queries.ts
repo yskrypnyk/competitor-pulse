@@ -8,14 +8,14 @@ import { REFRESH_INTERVAL_MS } from '../../shared/api/queryClient';
 import { competitorQueryKeys } from '../Competitor';
 import { listSnapshots, type Snapshot } from './api';
 
-/** The `limit` of each page request (R8.6 default, R9.8). */
+/** The `limit` of each page request. It is the default of the API. */
 const PAGE_SIZE = 50;
 
 /** The page param of the first page: no `before`, so the page has the newest snapshots. */
 const NEWEST: string | undefined = undefined;
 
 /**
- * The snapshots of one competitor in pages of 50, newest first (R9.6, R9.8). The param of the
+ * The snapshots of one competitor in pages of 50, newest first. The param of the
  * next page is the `fetchedAt` of the oldest snapshot of a full page. A page with fewer
  * snapshots is the last page.
  *

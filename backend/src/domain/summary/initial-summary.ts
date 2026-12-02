@@ -18,7 +18,7 @@ function isAvailability(value: string): value is Availability {
 }
 
 /**
- * Gives the summary status and the summary of a new snapshot from its change list (R6.1).
+ * Gives the summary status and the summary of a new snapshot from its change list.
  * An empty change list is a snapshot with `changed: false`.
  * Only a change of a listing field waits for the LLM.
  */

@@ -146,61 +146,23 @@ describe('HttpLlmConnector (R11.1 to R11.9, R6.12)', () => {
   });
 
   describe('the usage record (R11.6, R11.7)', () => {
-    it('stores the record before the request, and adds the result when the call ends', async () => {
+    it('stores the record with the call time and the model before the request', async () => {
       const held = llm.hold();
       const pending = connectorFor().complete(REQUEST);
       await held.arrived;
 
       const [record, ...others] = await usage();
       expect(others).toEqual([]);
-      expect(record).toEqual({
-        id: record?.id,
-        called_at: START,
-        model: 'test-model',
-        result: null,
-        duration_ms: null,
-        prompt_tokens: null,
-        completion_tokens: null,
-      });
+      expect(record).toEqual({ id: record?.id, called_at: START, model: 'test-model' });
 
       await clock.advance(1500);
-      held.release(completion('Price dropped.', { prompt_tokens: 40, completion_tokens: 9 }));
+      held.release(completion('Price dropped.'));
       await pending;
 
-      expect(await usage()).toMatchObject([
-        {
-          called_at: START,
-          result: 'OK',
-          duration_ms: 1500,
-          prompt_tokens: 40,
-          completion_tokens: 9,
-        },
-      ]);
+      expect(await usage()).toEqual([record]);
     });
 
-    it('stores null token counts for an answer with no usage object', async () => {
-      llm.enqueue(completion('Price dropped.', null));
-
-      await connectorFor().complete(REQUEST);
-
-      expect(await usage()).toMatchObject([
-        { result: 'OK', prompt_tokens: null, completion_tokens: null },
-      ]);
-    });
-
-    it.each([
-      ['TIMEOUT', hangLlm()],
-      ['ERROR', raw(500, '{}')],
-      ['INVALID_RESPONSE', completion('')],
-    ])('stores the result %s of a failed call', async (result, answer) => {
-      llm.enqueue(answer);
-
-      await connectorFor({ LLM_TIMEOUT_MS: '100' }).complete(REQUEST);
-
-      expect(await usage()).toMatchObject([{ result, duration_ms: 0 }]);
-    });
-
-    it('stores one record for each call', async () => {
+    it('stores one record for each call, also for a failed call', async () => {
       llm.enqueue(completion('One.'), raw(500, '{}'), completion('Three.'));
       const connector = connectorFor();
 
@@ -208,10 +170,10 @@ describe('HttpLlmConnector (R11.1 to R11.9, R6.12)', () => {
         await connector.complete(REQUEST);
       }
 
-      expect((await usage()).map((row) => row.result)).toEqual(['OK', 'ERROR', 'OK']);
+      expect(await usage()).toHaveLength(3);
     });
 
-    it('keeps the result null when the caller stops the call (R6.24)', async () => {
+    it('keeps the record when the caller stops the call (R6.24)', async () => {
       const held = llm.hold();
       const controller = new AbortController();
       const pending = connectorFor().complete(REQUEST, controller.signal);
@@ -220,7 +182,7 @@ describe('HttpLlmConnector (R11.1 to R11.9, R6.12)', () => {
       controller.abort();
       await pending;
 
-      expect(await usage()).toMatchObject([{ result: null, duration_ms: null }]);
+      expect(await usage()).toHaveLength(1);
     });
 
     it('makes no request when the usage record cannot be stored', async () => {

@@ -16,7 +16,7 @@ import { deleteOldSnapshots } from '../../infra/data/knex/dal/snapshot';
 import { KNEX } from '../../infra/data/knex/knex.constants';
 import { BACKGROUND_WORK, type BackgroundWorkOptions } from '../background-work';
 
-/** R7.2: the time between two runs of the job. */
+/** The time between two runs of the job. */
 const RUN_INTERVAL_MS = 60 * 60 * 1000;
 
 /** The maximum number of rows that one statement removes (plan section 3.5). */
@@ -87,7 +87,7 @@ export class RetentionService implements OnApplicationBootstrap, OnModuleDestroy
     const services = { knex: this.knex };
     const before = retentionLimit(this.clock.now(), this.config.retentionDays);
 
-    // 1. Snapshots older than the limit (R7.2).
+    // 1. Snapshots older than the limit.
     while ((await deleteOldSnapshots(services, { before, groupSize })) > 0) {
       // Each group is one statement.
     }

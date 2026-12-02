@@ -10,7 +10,7 @@ function errorMessage(error: Error): string {
     : 'The snapshots could not be loaded.';
 }
 
-/** The snapshots of one competitor, newest first, with `Load more` (R9.6 to R9.8). */
+/** The snapshots of one competitor, newest first, with `Load more`. */
 export function Timeline({ competitorId }: { readonly competitorId: string }): ReactElement {
   const { data, error, hasNextPage, fetchNextPage, isFetchingNextPage, isFetchNextPageError } =
     useTimelineQuery(competitorId);

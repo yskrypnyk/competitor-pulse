@@ -1,7 +1,5 @@
 # CompetitorPulse: specification
 
-Status: draft for review. Date: 1 Dec 2026.
-
 This file states what the system does. The file `plan.md` states the design of the system.
 
 The order of work is `spec.md`, then `plan.md`, then `tasks.md`, then code. The test of each task comes before its code.
@@ -200,9 +198,9 @@ Facts about the provided source, from its README and its code:
 - **R6.4** A `PENDING` snapshot is ready for summary work in one of these two conditions. It has no retry time. Or its retry time is not later than the current time.
 - **R6.5** The system has a maximum of one LLM call in progress.
 - **R6.6** Each LLM call is for one snapshot. The system takes the ready `PENDING` snapshot with the earliest `fetchedAt`.
-- **R6.9** The LLM request contains the snapshot id, the competitor id and the change list of that snapshot.
+- **R6.9** The LLM request contains the change list of that snapshot. It contains no snapshot id and no competitor id.
 - **R6.9a** The instructions for the LLM are in the system text. The user text contains only the data from R6.9.
-- **R6.9b** The user text starts with the change list. Each entry is one line in the format `<field>: <from> -> <to>`. The competitor id and the snapshot id follow the change list.
+- **R6.9b** The user text is the change list. Each entry is one line in the format `<field>: <from> -> <to>`.
 - **R6.10** The system counts LLM calls for each UTC day. The count is the number of usage records of that day (R11.6).
 - **R6.11** Before the system makes an LLM call, it compares the count with `LLM_DAILY_CAP`. If the count is not less than the cap, the system makes no LLM call. The system sets `summaryStatus` to `CAP_REACHED` for each ready `PENDING` snapshot. `CAP_REACHED` is final.
 - **R6.11a** Polling continues when the count is not less than the cap. The system stores snapshots and change lists as usual.
@@ -421,7 +419,7 @@ The brief gives four production numbers. They do not agree.
 
 | Need | Limit | Result |
 | --- | --- | --- |
-| 6,000 competitors each 15 minutes is 6.7 requests each second. | The source permits 5 requests each second. | The need is larger than the limit. At the limit of 5, one full round takes 20 minutes with no retries. At 4.5 requests each second, it takes 22 minutes. |
+| 6,000 competitors each 15 minutes is 6.7 requests each second. | The source permits 5 requests each second. | The need is larger than the limit. At the limit of 5, one full round takes 20 minutes with no retries. At 4.5 requests each second, it takes 22 minutes. At the default of 4, it takes 25 minutes. |
 | A maximum of 576,000 polls each day. Each poll can be a change. | 2,000 LLM calls each day. | The cap counts attempts, not competitors. One competitor can change many times each day, and each retry is one more call. With one snapshot in each call and no retries, the cap permits 2,000 changes each day. |
 | The system stores each poll for 90 days. | No limit. | 6,000 × 96 × 90 is 52 million snapshots. |
 
@@ -461,6 +459,7 @@ The brief gives four production numbers. They do not agree.
 - More than one type of LLM call, model selection, and a fallback model.
 - A record of the result, the duration and the tokens of each LLM call. A cost calculation needs these values.
 - A second try for `FAILED` or `CAP_REACHED` summaries.
+- Protection of the daily cap while the LLM fails. Each failed attempt is one LLM call (R6.10). Thus an LLM that fails quickly can use the full cap in a short time.
 - Detection of a text change in uppercase and lowercase only (R4.12).
 - A rule that accepts a field as empty after many `INCOMPLETE` polls. An `INCOMPLETE` poll is always a fault.
 - History of a removed competitor.

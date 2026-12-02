@@ -102,8 +102,6 @@ export type SourceResponse =
 
 export interface SummaryItem {
   readonly snapshotId: string;
-  /** The id that the user sent for the competitor, not its internal identity. */
-  readonly competitorId: string;
   readonly changes: readonly ChangeEntry[];
 }
 

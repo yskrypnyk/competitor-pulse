@@ -3,7 +3,6 @@ import { buildSummaryRequest } from './build-summary-request';
 
 const ITEM: SummaryItem = {
   snapshotId: '358',
-  competitorId: 'acme-crm',
   changes: [
     { field: 'tagline', from: 'Simple CRM for small teams', to: 'The CRM small teams love' },
     { field: 'price', from: '$39/mo', to: '$29/mo' },
@@ -20,17 +19,16 @@ describe('buildSummaryRequest (R6.9 to R6.9b)', () => {
     ]);
   });
 
-  it('puts the competitor id and the snapshot id after the change list (R6.9, R6.9b)', () => {
+  it('has only the change list in the user text, with no id (R6.9, R6.9b)', () => {
     const { user } = buildSummaryRequest(ITEM);
 
     expect(user).toBe(
       [
         'tagline: Simple CRM for small teams -> The CRM small teams love',
         'price: $39/mo -> $29/mo',
-        'Competitor: acme-crm',
-        'Snapshot: 358',
       ].join('\n'),
     );
+    expect(user).not.toContain('358');
   });
 
   it('has the instructions in the system text only (R6.9a)', () => {
@@ -45,7 +43,6 @@ describe('buildSummaryRequest (R6.9 to R6.9b)', () => {
   it('has the same system text for each snapshot', () => {
     const other: SummaryItem = {
       snapshotId: '9',
-      competitorId: 'globex',
       changes: [{ field: 'title', from: 'Globex', to: 'Globex CRM' }],
     };
 

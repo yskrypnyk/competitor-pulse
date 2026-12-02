@@ -11,7 +11,6 @@ const SYSTEM_TEXT = [
   'You explain a change to the product listing of a competitor to a product manager.',
   'The user text has one line for each changed field in the format "<field>: <from> -> <to>".',
   'The field is title, tagline, price, description or availability.',
-  'Then the user text has the competitor id and the snapshot id.',
   `Write a summary of the change in plain English, in one to three sentences and in a maximum of ${MAX_SUMMARY_LENGTH} characters.`,
   'Answer with the summary text only.',
 ].join('\n');
@@ -23,15 +22,11 @@ function changeLine(change: SummaryItem['changes'][number]): string {
 
 /**
  * Writes the request texts for one snapshot.
- * The user text starts with the change list. The competitor id and the snapshot id follow it.
+ * The user text is the change list only. An id in the text can come back in the summary.
  */
 export function buildSummaryRequest(item: SummaryItem): SummaryRequest {
   return {
     system: SYSTEM_TEXT,
-    user: [
-      ...item.changes.map(changeLine),
-      `Competitor: ${item.competitorId}`,
-      `Snapshot: ${item.snapshotId}`,
-    ].join('\n'),
+    user: item.changes.map(changeLine).join('\n'),
   };
 }

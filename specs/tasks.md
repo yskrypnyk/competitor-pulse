@@ -1,7 +1,5 @@
 # CompetitorPulse: tasks
 
-Status: draft for review. Date: 1 Dec 2026.
-
 This file divides `plan.md` into tasks. The requirement ids refer to `spec.md`.
 
 ## Rules for each task

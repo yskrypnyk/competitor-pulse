@@ -30,9 +30,7 @@ export async function deleteOldSnapshots(
     .delete();
 }
 
-type ReadySummaryRow = Pick<SnapshotRow, 'id' | 'changes' | 'summary_attempts'> & {
-  public_id: string;
-};
+type ReadySummaryRow = Pick<SnapshotRow, 'id' | 'changes' | 'summary_attempts'>;
 
 /** A snapshot is ready if it has no retry time, or if its retry time is not later than `now`. */
 export async function findReadySummary(
@@ -41,7 +39,6 @@ export async function findReadySummary(
 ): Promise<PendingSummary | null> {
   const row = await services
     .knex(TableName.SNAPSHOTS)
-    .join(TableName.COMPETITORS, 'competitors.id', 'snapshots.competitor_id')
     .where('snapshots.summary_status', SummaryStatus.PENDING)
     .where((ready) => {
       void ready
@@ -56,13 +53,11 @@ export async function findReadySummary(
       'snapshots.id',
       'snapshots.changes',
       'snapshots.summary_attempts',
-      { public_id: 'competitors.public_id' },
     );
   return row === undefined
     ? null
     : {
         snapshotId: row.id,
-        competitorId: row.public_id,
         changes: row.changes,
         attempts: row.summary_attempts,
       };

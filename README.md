@@ -145,7 +145,7 @@ The brief gives four numbers that do not fit together (spec section 4).
 
 | Need | Limit | Answer |
 | --- | --- | --- |
-| 6,000 competitors each 15 minutes is 6.7 requests each second. | The source permits 5 requests each second. | One full round takes about 22 minutes at 4.5 requests each second. The polls start late and in order, and `GET /api/status` shows the lag. For a production build, the author proposed a longer interval for quiet competitors, which have no change in the last 24 hours. 1,500 active competitors at 15 minutes and 4,500 quiet competitors at 30 minutes need 1,500 / 900 + 4,500 / 1,800 = 1.7 + 2.5 = 4.2 requests each second. This is less than 4.5. |
+| 6,000 competitors each 15 minutes is 6.7 requests each second. | The source permits 5 requests each second. | One full round takes 25 minutes at the default of 4 requests each second. The polls start late and in order, and `GET /api/status` shows the lag. For a production build, the author proposed a longer interval for quiet competitors, which have no change in the last 24 hours. 1,500 active competitors at 15 minutes and 4,500 quiet competitors at 30 minutes need 1,500 / 900 + 4,500 / 1,800 = 1.7 + 2.5 = 4.2 requests each second. This is less than the source limit of 5. It needs `SOURCE_MAX_RPS=4.5`. |
 | Up to 576,000 polls each day, and each one can be a change. | 2,000 LLM calls each day. | Availability changes use no call. The change list shows each change without the LLM. At the cap, polling continues, and the snapshot shows why it has no summary. For a production build, the author proposed to use batches: more than one change in one call, with a JSON answer. Then 2,000 calls give 2,000 × batch size summaries each day, for example 10,000 with a batch size of 5. One failed call then fails all snapshots of its batch, and a batch costs more tokens than one change. |
 | 90 days of history for each poll. | No limit. | 6,000 × 96 × 90 is 52 million snapshots. The listing text is stored one time. Indexes support the timeline pages, and the retention job removes old rows in groups. Monthly partitions are the next step at a larger size. |
 
@@ -161,10 +161,29 @@ The brief gives four numbers that do not fit together (spec section 4).
 - Detection of a change in uppercase and lowercase only.
 - Currencies whose smallest unit is not 1/100, and prices with no billing period.
 - A second try for a `FAILED` or `CAP_REACHED` summary.
+- Protection of the daily cap while the LLM fails. Each failed attempt counts as one call. Thus an LLM that fails quickly can use the full cap in a short time, and the later changes of that day get `CAP_REACHED`. The next measure is a pause of the summary work after a number of failed calls in sequence.
 - A design system, themes and a dark mode for the frontend. The frontend has one plain stylesheet that makes the two views easy to read.
 
 The full list is in spec section 5.
 
 ## AI tools
 
-Claude Code was used for the specification, the plan, the tasks and the code. The process was spec first: the requirements, the design and the tasks are in `specs/`. The work was test-first: the test of each task was written before its code, and the author reviewed each step before the next one started. The repository keeps the tests of the rules, the acceptance tests and the frontend tests.
+Claude Code was used for the specification, the plan, the tasks and the code. The author directed the work and reviewed each part before the next part started.
+
+How the author worked with the AI:
+
+- **Spec first.** The requirements, the design and the tasks are in `specs/`. The author read each document, asked for changes and approved it before the code started. The specification had three review rounds.
+- **Test first.** For each task, the test was written before its code. The repository keeps the tests of the rules, the acceptance tests and the frontend tests.
+- **A review after each step.** The work had small steps. After each step, the checks ran again and the author reviewed the result. The next step started only after the author approved it.
+- **A second review of the full code.** After the first complete version, the author asked for an independent review of the code. The author then removed the parts that the brief does not need.
+
+Decisions that came from the author, not from the AI:
+
+- **The production numbers.** The author proposed the two measures in "The production numbers": a longer poll interval for quiet competitors, and batches of changes in one LLM call.
+- **Typed prices.** The AI proposed to parse a price and store it as one text in a standard format. The author chose typed fields: an amount in cents, a currency and a period type, with the original text stored beside them.
+- **Database access.** The AI proposed repository interfaces and classes. The author replaced them with plain query functions `fn(services: { knex }, params)`.
+- **The LLM connector.** The author asked for one connector module with the address, the key and the model in the configuration. Thus a different LLM needs no code change.
+
+One place where the author changed what the AI proposed:
+
+- The AI built ahead of the brief. It added settings and code paths for four features that the brief does not ask for. These were a pause state, a longer poll interval for quiet competitors, LLM batches, and a wait at the daily cap. Three of these settings had no effect, and one stopped the summaries for each value other than 1. The author reviewed the code, removed these parts, and moved the answers to the production numbers into this README. The same review merged small files and replaced hand-written frontend code with library functions.

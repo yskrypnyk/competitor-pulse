@@ -1,7 +1,5 @@
 # CompetitorPulse: plan
 
-Status: draft for review. Date: 1 Dec 2026.
-
 This file states the design of the system in `spec.md`. The requirement ids (for example `R2.4`) refer to that file.
 
 ## 1. Stack

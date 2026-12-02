@@ -63,14 +63,10 @@ describe('PollingScheduler', () => {
   const at = (ms: number): Date => new Date(TEST_START_TIME.getTime() + ms);
 
   /** Stores a competitor whose due time is `dueInMs` after the start time of the test. */
-  const track = async (
-    publicId: string,
-    dueInMs = 0,
-    state: 'ACTIVE' | 'PAUSED' = 'ACTIVE',
-  ): Promise<string> => {
+  const track = async (publicId: string, dueInMs = 0): Promise<string> => {
     const [row] = await app
       .knex('competitors')
-      .insert({ public_id: publicId, state, created_at: TEST_START_TIME, due_at: at(dueInMs) })
+      .insert({ public_id: publicId, created_at: TEST_START_TIME, due_at: at(dueInMs) })
       .returning('id');
     return row?.id ?? '';
   };
@@ -177,19 +173,6 @@ describe('PollingScheduler', () => {
 
       await app.clock.advance(IDLE_MS);
       await requestCount(1);
-    });
-
-    it('gives no poll to a PAUSED competitor', async () => {
-      await track('paused-crm', 0, 'PAUSED');
-      await track('acme-crm', 0);
-      scheduler.start();
-      await snapshotCount('acme-crm', 1);
-      await loopWaits();
-
-      await advance(IDLE_MS);
-      await advance(IDLE_MS);
-
-      expect(requestLog()).toEqual([['acme-crm', 0]]);
     });
   });
 
@@ -456,7 +439,6 @@ describe('PollingScheduler', () => {
         await lock.raw('LOCK TABLE competitors IN ACCESS EXCLUSIVE MODE');
         await lock('competitors').insert({
           public_id: 'second-crm',
-          state: 'ACTIVE',
           created_at: TEST_START_TIME,
           due_at: at(1),
         });

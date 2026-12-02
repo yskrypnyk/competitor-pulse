@@ -8,7 +8,6 @@ export type ApiObject = Readonly<Record<string, unknown>>;
 export function apiCompetitor(overrides: ApiObject = {}): ApiObject {
   return {
     id: 'acme-crm',
-    state: 'ACTIVE',
     createdAt: '2026-09-10T11:00:00.000Z',
     lastPolledAt: '2026-09-10T12:00:00.000Z',
     lastStatus: 'OK',

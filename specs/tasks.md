@@ -20,8 +20,8 @@ Version control is a manual task. Each review stop is a suitable point for a com
 - [x] **T1.1 Workspace.** pnpm workspace with `backend` and `frontend`. TypeScript strict mode. ESLint and Prettier. Copy the provided source to `listing-source/` and the provided mock LLM to `mock-llm/` with no changes.
 - [x] **T1.2 Backend skeleton.** NestJS application with `GET /api/health`. Jest configuration for unit tests and for integration tests.
   - Test: `GET /api/health` answers `200`.
-- [x] **T1.3 Configuration schema (R10.4, R10.4a, R2.1c, R6.8).**
-  - Tests: each default value. `QUIET_POLL_INTERVAL_SECONDS` takes the value of `POLL_INTERVAL_SECONDS` if it is not set. `LLM_BATCH_SIZE` of 0 and of 6 are not valid. `SOURCE_MAX_RPS` accepts `4.5`. An invalid value gives an error that names the variable.
+- [x] **T1.3 Configuration schema (R10.4, R10.4a).**
+  - Tests: each default value. `SOURCE_MAX_RPS` accepts `4.5`. An invalid value gives an error that names the variable.
 - [x] **T1.4 Database and migrations (plan section 4).** Knex configuration. One migration for the four tables, the `CHECK` constraints and the indexes. This includes the indexes on `snapshots.listing_id` and `competitors.last_listing_id`. Table names and row types in `infra/data/knex`. Migrations in `infra/data/knex/migrations`.
   - Tests (Testcontainers): the migration applies to an empty database. A second `competitors` row with the same `public_id` fails. The removal of a competitor removes its snapshots and listings.
 - [x] **T1.5 Compose, part 1 (R10.2).** `db` and `migrate` services. Backend `Dockerfile`.
@@ -61,7 +61,7 @@ Version control is a manual task. Each review stop is a suitable point for a com
 ## Step 4. Tracking API
 
 - [x] **T4.1 `POST /api/competitors` (R1.1 to R1.8, R8.3).**
-  - Tests (integration): `201` with `{ id }`. `400` for an invalid id. `409` for a second add. The new row has state `ACTIVE`, a due time equal to its creation time, and a new internal identity.
+  - Tests (integration): `201` with `{ id }`. `400` for an invalid id. `409` for a second add. The new row has a due time equal to its creation time, and a new internal identity.
 - [x] **T4.2 `GET /api/competitors` (R8.1, R8.2).**
   - Tests: the order by `id`. The `null` values before the first poll. `changedInLast24h` at 23 hours 59 minutes and at 24 hours 1 minute, with the fake clock.
 - [x] **T4.3 `DELETE /api/competitors/:id` (R1.17 to R1.19, R1.21, R8.4).**
@@ -93,14 +93,14 @@ Version control is a manual task. Each review stop is a suitable point for a com
 ## Step 6. Summaries
 
 - [x] **T6.1 LLM connector (R11.1 to R11.9).**
-  - Tests (integration, small fake HTTP server): a `200` answer gives the text. A timeout, a `500`, and a content that is not a string give the three errors. One usage record for each call, written before the request, with `result`, `itemCount`, `durationMs` and the token counts.
-- [x] **T6.2 `buildSummaryRequest` for batch size 1 (R6.9 to R6.9b).**
+  - Tests (integration, small fake HTTP server): a `200` answer gives the text. A timeout, a `500`, and a content that is not a string give the three errors. One usage record for each call, written before the request, with `result`, `durationMs` and the token counts.
+- [x] **T6.2 `buildSummaryRequest` for one snapshot (R6.9 to R6.9b).**
   - Tests: the user text starts with the change list, one line for each entry. The instructions are in the system text only.
-- [x] **T6.3 `parseSummaryAnswer` for batch size 1 (R6.14, R6.18, R6.19).**
+- [x] **T6.3 `parseSummaryAnswer` for one snapshot (R6.14, R6.18, R6.19).**
   - Tests: a usable text. Whitespace at the ends. An empty text. 600 and 601 characters.
 - [x] **T6.4 `nextAttempt` (R6.20).**
   - Tests: attempts 1 and 2 give retry times of 2 and 4 seconds. Attempt 3 gives `FAILED`.
-- [x] **T6.5 Summary worker (R6.3 to R6.5, R6.10 to R6.13, R6.21 to R6.24).** In this step, `CAP_REACHED` is final.
+- [x] **T6.5 Summary worker (R6.3 to R6.5, R6.10 to R6.13, R6.21 to R6.24).**
   - Tests (integration, fake connector, fake clock): a `PENDING` snapshot becomes `READY`. The order is by `fetchedAt`. A timeout sets a retry time, and three failures give `FAILED` with the last error. At the cap, the worker makes no call and sets `CAP_REACHED`. The count is 0 on the next UTC day. Each attempt adds one usage record. Polling stores snapshots while the connector is slow. The worker ignores the summary of a removed snapshot.
 - [x] **T6.6 Compose, part 3.** Add `mock-llm`.
   - Check with the real mock: a change gets a summary. The summary has the constant sentence of the mock, and then the first line of the change list (R6.9b). `/control/stats` of the mock does not increase for unchanged polls. `failNext` of 3 gives `FAILED`. `latencyMs` of 20000 gives `FAILED` with `TIMEOUT`, and polling continues.
@@ -152,47 +152,10 @@ Version control is a manual task. Each review stop is a suitable point for a com
 
 **Review stop 9. This is the first complete milestone.**
 
-## Step 10. Pause and resume
+## Step 10. Final
 
-- [ ] **T10.1 `PATCH /api/competitors/:id` (R1.9 to R1.16, R1.22, R8.4a, R8.4b).**
-  - Tests: pause and resume. The same state again gives `200`. An invalid body gives `400`. An unknown id gives `404`. A paused competitor gets no poll. A poll in progress at the pause stores its snapshot. A resume sets the due time to the request time. A resume during a poll: the due time from the end of the poll wins. A change during the pause is in the first snapshot after the resume. An add of a paused id gives `409`.
-- [ ] **T10.2 State filter in the API (R8.1a).**
-  - Tests: `ACTIVE`, `PAUSED`, no parameter, an invalid value.
-- [ ] **T10.3 Frontend (R9.1, R9.1a, R9.3, R9.5, R9.5a).**
-  - Tests: the filter with its default `Active`. The status text `Paused`. An `ACTIVE` competitor has `Pause` and no `Remove`. A `PAUSED` competitor has `Resume` and `Remove`.
+- [ ] **T10.1 README, final version.** Add the cost note for batches as a next measure (spec section 4, decision 2).
+- [ ] **T10.2 Full manual check.** All of T9.4 again. Then a low `LLM_DAILY_CAP` to see `CAP_REACHED`.
+- [ ] **T10.3 Requirement check.** Read `spec.md` from R1.1 to R11.10. Each requirement has a test or a recorded manual check.
 
 **Review stop 10.**
-
-## Step 11. Summaries that wait at the cap
-
-- [ ] **T11.1 `CAP_REACHED` waits, `CAP_EXPIRED` (R6.4a, R6.4b, R6.6, R6.6a, R6.11, R6.22).**
-  - Tests (fake clock): at the cap, snapshots become `CAP_REACHED` and polling continues. On the next UTC day, new `PENDING` snapshots are first, then `CAP_REACHED` snapshots, newest first. A `CAP_REACHED` snapshot keeps its attempt count. After `LLM_CAP_WAIT_HOURS`, it becomes `CAP_EXPIRED`. Waiting snapshots stay after a restart.
-- [ ] **T11.2 Frontend texts for the two statuses (R9.7).**
-
-**Review stop 11.**
-
-## Step 12. Quiet competitors
-
-- [ ] **T12.1 `isQuiet` and the poll interval (R2.1a to R2.1c).**
-  - Tests: a new competitor is not quiet. A competitor with a change 23 hours before is not quiet. A competitor with no change for 25 hours is quiet and gets the long interval. A change makes it not quiet at the same poll. With no `QUIET_POLL_INTERVAL_SECONDS`, the two intervals are equal.
-
-**Review stop 12.**
-
-## Step 13. Batches
-
-- [ ] **T13.1 `buildSummaryRequest` for a batch (R6.9, R6.15).**
-  - Tests: the request has each snapshot id, competitor id and change list. The system text asks for the JSON format.
-- [ ] **T13.2 `parseSummaryAnswer` for a batch (R6.16 to R6.19, R11.11).**
-  - Tests: valid JSON. JSON in a Markdown code block. Text that is not JSON. A missing entry. Two entries for one snapshot. An entry for an unknown snapshot. One summary that is too long.
-- [ ] **T13.3 Summary worker with batches (R6.6, R6.7, R6.13, R6.20).**
-  - Tests: with size 5 and seven ready snapshots, the calls have 5 and 2 snapshots. One ready snapshot gives a batch of one, with no wait. A timeout fails the attempt of each snapshot in the batch. A missing entry fails one snapshot only, and it goes into a later batch. One batch adds one usage record with the correct `itemCount`.
-
-**Review stop 13.**
-
-## Step 14. Final
-
-- [ ] **T14.1 README, final version.** Add pause and resume, waiting at the cap, quiet competitors and batches. Add the cost note for batches (spec section 4, decision 2).
-- [ ] **T14.2 Full manual check.** All of T9.4 again. Then pause and resume, the filter, and a low `LLM_DAILY_CAP` to see `CAP_REACHED`.
-- [ ] **T14.3 Requirement check.** Read `spec.md` from R1.1 to R11.11. Each requirement has a test or a recorded manual check.
-
-**Review stop 14.**

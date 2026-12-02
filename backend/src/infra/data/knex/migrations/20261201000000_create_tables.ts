@@ -20,7 +20,6 @@ export async function up(knex: Knex): Promise<void> {
   await knex.schema.createTable('competitors', (table) => {
     table.uuid('id').primary().defaultTo(knex.fn.uuid());
     table.text('public_id').notNullable().unique({ indexName: 'competitors_public_id_unique' });
-    table.text('state').notNullable().checkIn(['ACTIVE', 'PAUSED'], 'competitors_state_check');
     table.timestamp('created_at', timestamptz).notNullable();
     table.timestamp('due_at', timestamptz).notNullable();
     // The reference to `listings` comes after that table exists.
@@ -31,9 +30,7 @@ export async function up(knex: Knex): Promise<void> {
     table.timestamp('last_changed_at', timestamptz);
 
     // The scheduler: due competitors in the order of their due times (R2.2, R2.3).
-    table.index(['due_at'], 'competitors_due_at_active_idx', {
-      predicate: knex.whereRaw("state = 'ACTIVE'"),
-    });
+    table.index(['due_at'], 'competitors_due_at_idx');
     // The retention job: is a listing the last listing of a competitor?
     table.index(['last_listing_id'], 'competitors_last_listing_id_idx');
   });
@@ -89,7 +86,7 @@ export async function up(knex: Knex): Promise<void> {
       .text('summary_status')
       .notNullable()
       .checkIn(
-        ['NOT_NEEDED', 'PENDING', 'READY', 'FAILED', 'CAP_REACHED', 'CAP_EXPIRED'],
+        ['NOT_NEEDED', 'PENDING', 'READY', 'FAILED', 'CAP_REACHED'],
         'snapshots_summary_status_check',
       );
     table
@@ -99,8 +96,8 @@ export async function up(knex: Knex): Promise<void> {
     table.timestamp('summary_retry_at', timestamptz);
 
     // The summary worker. Only snapshots that wait for a summary are in this index.
-    table.index(['fetched_at'], 'snapshots_summary_waiting_idx', {
-      predicate: knex.whereRaw("summary_status IN ('PENDING', 'CAP_REACHED')"),
+    table.index(['fetched_at'], 'snapshots_summary_pending_idx', {
+      predicate: knex.whereRaw("summary_status = 'PENDING'"),
     });
     // The retention job: snapshots older than the limit (R7.2).
     table.index(['fetched_at'], 'snapshots_fetched_at_idx');
@@ -117,12 +114,10 @@ export async function up(knex: Knex): Promise<void> {
   await knex.schema.createTable('llm_usage', (table) => {
     table.bigIncrements('id');
     table.timestamp('called_at', timestamptz).notNullable();
-    table.text('operation').notNullable().checkIn(['CHANGE_SUMMARY'], 'llm_usage_operation_check');
     table.text('model').notNullable();
     table
       .text('result')
       .checkIn(['OK', 'TIMEOUT', 'ERROR', 'INVALID_RESPONSE'], 'llm_usage_result_check');
-    table.integer('item_count').notNullable();
     table.integer('duration_ms');
     table.integer('prompt_tokens');
     table.integer('completion_tokens');

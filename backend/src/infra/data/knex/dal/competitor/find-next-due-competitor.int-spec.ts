@@ -25,14 +25,10 @@ describe('findNextDueCompetitor (R2.2, R2.3, R2.10)', () => {
     await database.knex('competitors').delete();
   });
 
-  const track = async (
-    publicId: string,
-    dueAt: Date,
-    state: 'ACTIVE' | 'PAUSED' = 'ACTIVE',
-  ): Promise<string> => {
+  const track = async (publicId: string, dueAt: Date): Promise<string> => {
     const [row] = await database
       .knex('competitors')
-      .insert({ public_id: publicId, state, created_at: before(3600), due_at: dueAt })
+      .insert({ public_id: publicId, created_at: before(3600), due_at: dueAt })
       .returning('id');
     return row?.id ?? '';
   };
@@ -63,13 +59,6 @@ describe('findNextDueCompetitor (R2.2, R2.3, R2.10)', () => {
     expect(await next()).toBeUndefined();
   });
 
-  it('gives no PAUSED competitor', async () => {
-    await track('paused-crm', before(30), 'PAUSED');
-    await track('acme-crm', before(10));
-
-    expect(await next()).toBe('acme-crm');
-  });
-
   it('gives no competitor that has a poll in progress', async () => {
     const earliest = await track('earliest', before(30));
     const middle = await track('middle', before(20));
@@ -85,7 +74,6 @@ describe('findNextDueCompetitor (R2.2, R2.3, R2.10)', () => {
     expect(await findNextDueCompetitor(services, { now: NOW, inProgress: [] })).toMatchObject({
       internalId,
       publicId: 'acme-crm',
-      state: 'ACTIVE',
       dueAt: before(30),
     });
   });

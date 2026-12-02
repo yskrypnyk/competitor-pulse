@@ -37,7 +37,7 @@ async function indexDefinitions(knex: Knex, table: string): Promise<string[]> {
 
 async function insertCompetitor(knex: Knex, publicId: string): Promise<string> {
   const [row] = await knex('competitors')
-    .insert({ public_id: publicId, state: 'ACTIVE', created_at: T0, due_at: T0 })
+    .insert({ public_id: publicId, created_at: T0, due_at: T0 })
     .returning('id');
   return only(row).id;
 }
@@ -142,15 +142,47 @@ describe('schema', () => {
     await knex('llm_usage').delete();
   });
 
+  describe('columns (plan section 4)', () => {
+    it.each([
+      [
+        'competitors',
+        [
+          'id',
+          'public_id',
+          'created_at',
+          'due_at',
+          'last_listing_id',
+          'listed',
+          'last_polled_at',
+          'last_status',
+          'last_changed_at',
+        ],
+      ],
+      [
+        'llm_usage',
+        ['id', 'called_at', 'model', 'result', 'duration_ms', 'prompt_tokens', 'completion_tokens'],
+      ],
+    ])('%s has these columns in this order', async (table, columns) => {
+      const rows = await knex<{
+        table_schema: string;
+        table_name: string;
+        column_name: string;
+        ordinal_position: number;
+      }>('information_schema.columns')
+        .where({ table_schema: 'public', table_name: table })
+        .orderBy('ordinal_position')
+        .pluck('column_name');
+
+      expect(rows).toEqual(columns);
+    });
+  });
+
   describe('indexes (plan section 4)', () => {
     it.each([
-      ['competitors', "(due_at) WHERE (state = 'ACTIVE'::text)"],
+      ['competitors', '(due_at)'],
       ['competitors', '(last_listing_id)'],
       ['snapshots', '(competitor_id, fetched_at DESC)'],
-      [
-        'snapshots',
-        "(fetched_at) WHERE (summary_status = ANY (ARRAY['PENDING'::text, 'CAP_REACHED'::text]))",
-      ],
+      ['snapshots', "(fetched_at) WHERE (summary_status = 'PENDING'::text)"],
       ['snapshots', '(fetched_at)'],
       ['snapshots', '(listing_id)'],
       ['llm_usage', '(called_at)'],
@@ -197,7 +229,6 @@ describe('schema', () => {
       expect(row).toEqual({
         id,
         public_id: 'acme-crm',
-        state: 'ACTIVE',
         created_at: T0,
         due_at: T0,
         last_listing_id: null,
@@ -232,9 +263,7 @@ describe('schema', () => {
       const id = await insertCompetitor(knex, 'acme-crm');
       await knex('llm_usage').insert({
         called_at: T0,
-        operation: 'CHANGE_SUMMARY',
         model: 'mock-llm',
-        item_count: 1,
       });
 
       await knex('competitors').where({ id }).delete();
@@ -313,8 +342,6 @@ describe('schema', () => {
 
   describe('CHECK constraints', () => {
     it.each([
-      ['competitors', 'state', 'active'],
-      ['competitors', 'state', 'REMOVED'],
       ['competitors', 'last_status', 'DONE'],
       ['listings', 'price_period', 'WEEK'],
       ['listings', 'price_currency', 'usd'],
@@ -334,15 +361,10 @@ describe('schema', () => {
       });
     });
 
-    it.each([
-      ['operation', 'TRANSLATE'],
-      ['result', 'CRASH'],
-    ])('llm_usage.%s does not accept %p', async (column, value) => {
+    it.each([['result', 'CRASH']])('llm_usage.%s does not accept %p', async (column, value) => {
       await knex('llm_usage').insert({
         called_at: T0,
-        operation: 'CHANGE_SUMMARY',
         model: 'mock-llm',
-        item_count: 1,
       });
 
       await expect(setColumn(knex, 'llm_usage', column, value)).rejects.toMatchObject({
@@ -351,12 +373,11 @@ describe('schema', () => {
     });
 
     it.each([
-      ['competitors', 'state', 'PAUSED'],
       ['competitors', 'last_status', 'NOT_LISTED'],
       ['listings', 'price_period', 'SEAT_YEAR'],
       ['snapshots', 'status', 'INCOMPLETE'],
       ['snapshots', 'error', 'INVALID_BODY'],
-      ['snapshots', 'summary_status', 'CAP_EXPIRED'],
+      ['snapshots', 'summary_status', 'CAP_REACHED'],
       ['snapshots', 'summary_error', 'INVALID_RESPONSE'],
     ])('%s.%s accepts %p', async (table, column, value) => {
       const competitorId = await insertCompetitor(knex, 'acme-crm');

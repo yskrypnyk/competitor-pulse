@@ -1,7 +1,5 @@
 import type { Knex } from 'knex';
 import type {
-  CompetitorState,
-  LlmOperation,
   LlmResult,
   PollError,
   PollStatus,
@@ -37,7 +35,6 @@ export interface CompetitorRow {
   id: string;
   /** The id that the user sends. */
   public_id: string;
-  state: CompetitorState;
   created_at: Date;
   /** The due time (R2.2). */
   due_at: Date;
@@ -92,11 +89,9 @@ export interface SnapshotRow {
 export interface LlmUsageRow {
   id: string;
   called_at: Date;
-  operation: LlmOperation;
   model: string;
   /** `null` while the call is in progress. */
   result: LlmResult | null;
-  item_count: number;
   duration_ms: number | null;
   prompt_tokens: number | null;
   completion_tokens: number | null;
@@ -123,10 +118,7 @@ type SnapshotWrite = Omit<SnapshotRow, SnapshotJsonbColumns> & {
   partial_listing: JsonbText | null;
 };
 
-export type CompetitorInsert = InsertOf<
-  CompetitorRow,
-  'public_id' | 'state' | 'created_at' | 'due_at'
->;
+export type CompetitorInsert = InsertOf<CompetitorRow, 'public_id' | 'created_at' | 'due_at'>;
 export type ListingInsert = InsertOf<Omit<ListingRow, 'id'>, Exclude<keyof ListingRow, 'id'>>;
 export type SnapshotInsert = InsertOf<
   Omit<SnapshotWrite, 'id'>,
@@ -138,10 +130,7 @@ export type SnapshotInsert = InsertOf<
   | 'changes'
   | 'summary_status'
 >;
-export type LlmUsageInsert = InsertOf<
-  Omit<LlmUsageRow, 'id'>,
-  'called_at' | 'operation' | 'model' | 'item_count'
->;
+export type LlmUsageInsert = InsertOf<Omit<LlmUsageRow, 'id'>, 'called_at' | 'model'>;
 
 declare module 'knex/types/tables' {
   interface Tables {

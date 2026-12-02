@@ -2,7 +2,7 @@ import type { ReactElement } from 'react';
 import { Link } from 'react-router-dom';
 
 import { TimeText } from '../../../shared/components/TimeText';
-import type { Competitor } from '../types/Competitor';
+import type { Competitor } from '../api';
 import { competitorStatusText } from '../utils/competitorStatusText';
 import { RemoveCompetitorControl } from './RemoveCompetitorControl';
 

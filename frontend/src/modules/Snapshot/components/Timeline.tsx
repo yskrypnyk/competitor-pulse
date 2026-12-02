@@ -1,8 +1,7 @@
 import type { ReactElement } from 'react';
 
 import { isApiErrorWithStatus } from '../../../shared/api/apiError';
-import { useLoadMoreSnapshotsMutation } from '../queries/useLoadMoreSnapshotsMutation';
-import { useTimelineQuery } from '../queries/useTimelineQuery';
+import { useTimelineQuery } from '../queries';
 import { SnapshotCard } from './SnapshotCard';
 
 function errorMessage(error: Error): string {
@@ -13,8 +12,8 @@ function errorMessage(error: Error): string {
 
 /** The snapshots of one competitor, newest first, with `Load more` (R9.6 to R9.8). */
 export function Timeline({ competitorId }: { readonly competitorId: string }): ReactElement {
-  const { data, error } = useTimelineQuery(competitorId);
-  const loadMore = useLoadMoreSnapshotsMutation(competitorId);
+  const { data, error, hasNextPage, fetchNextPage, isFetchingNextPage, isFetchNextPageError } =
+    useTimelineQuery(competitorId);
 
   if (data === undefined) {
     return error === null ? (
@@ -24,11 +23,10 @@ export function Timeline({ competitorId }: { readonly competitorId: string }): R
     );
   }
 
-  const { snapshots, hasOlder } = data;
-  const oldest = snapshots.at(-1);
+  const snapshots = data.pages.flat();
   return (
     <>
-      {error !== null && <p role="alert">{errorMessage(error)}</p>}
+      {error !== null && !isFetchNextPageError && <p role="alert">{errorMessage(error)}</p>}
       {snapshots.length === 0 ? (
         <p>This competitor has no snapshots yet.</p>
       ) : (
@@ -40,12 +38,12 @@ export function Timeline({ competitorId }: { readonly competitorId: string }): R
           ))}
         </ol>
       )}
-      {hasOlder && oldest !== undefined ? (
+      {hasNextPage ? (
         <button
           type="button"
-          disabled={loadMore.isPending}
+          disabled={isFetchingNextPage}
           onClick={() => {
-            loadMore.mutate(oldest.fetchedAt);
+            void fetchNextPage();
           }}
         >
           Load more
@@ -53,7 +51,7 @@ export function Timeline({ competitorId }: { readonly competitorId: string }): R
       ) : (
         snapshots.length > 0 && <p>No older snapshots.</p>
       )}
-      {loadMore.isError && <p role="alert">The older snapshots could not be loaded.</p>}
+      {isFetchNextPageError && <p role="alert">The older snapshots could not be loaded.</p>}
     </>
   );
 }

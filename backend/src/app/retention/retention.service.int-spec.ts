@@ -28,7 +28,7 @@ const ok = (price: string): PollResult => ({
   },
 });
 
-describe('RetentionService (R7.2, R7.3, R11.9, R1.14, plan 3.5)', () => {
+describe('RetentionService (R7.2, R7.3, R11.9, plan 3.5)', () => {
   let app: TestApp;
   let retention: RetentionService;
   let errorLog: jest.SpyInstance;
@@ -56,7 +56,6 @@ describe('RetentionService (R7.2, R7.3, R11.9, R1.14, plan 3.5)', () => {
       .knex('competitors')
       .insert({
         public_id: publicId,
-        state: 'ACTIVE',
         created_at: daysAgo(200),
         due_at: daysAgo(-1),
         ...values,
@@ -107,9 +106,7 @@ describe('RetentionService (R7.2, R7.3, R11.9, R1.14, plan 3.5)', () => {
   const storeUsage = async (calledAt: Date): Promise<void> => {
     await app.knex('llm_usage').insert({
       called_at: calledAt,
-      operation: 'CHANGE_SUMMARY',
       model: 'mock-llm',
-      item_count: 1,
       result: 'OK',
     });
   };
@@ -153,16 +150,7 @@ describe('RetentionService (R7.2, R7.3, R11.9, R1.14, plan 3.5)', () => {
       expect(await snapshotIds()).toEqual([kept]);
     });
 
-    it('removes the old snapshots of a PAUSED competitor (R1.14)', async () => {
-      const id = await track('paused-crm', { state: 'PAUSED' });
-      await storeSnapshot(id, OLD);
-
-      await retention.runOnce();
-
-      expect(await snapshotIds()).toEqual([]);
-    });
-
-    it('removes an old snapshot that waits for its summary', async () => {
+    it('removes old snapshots with a PENDING or a CAP_REACHED summary', async () => {
       const id = await track('acme-crm');
       await storeSnapshot(id, OLD, { changed: true, summary_status: 'PENDING' });
       await storeSnapshot(id, OLD, { changed: true, summary_status: 'CAP_REACHED' });
@@ -223,18 +211,6 @@ describe('RetentionService (R7.2, R7.3, R11.9, R1.14, plan 3.5)', () => {
         last_status: 'OK',
         last_changed_at: NEW,
       });
-    });
-
-    it('clears the copies of a PAUSED competitor (R1.14)', async () => {
-      const id = await track('paused-crm', {
-        state: 'PAUSED',
-        last_polled_at: OLD,
-        last_status: 'OK',
-      });
-
-      await retention.runOnce();
-
-      expect(await competitor(id)).toMatchObject({ last_polled_at: null, last_status: null });
     });
   });
 

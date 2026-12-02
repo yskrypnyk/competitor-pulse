@@ -1,10 +1,9 @@
+import type { z } from 'zod';
+
 import { ApiError } from './apiError';
 
 /** The query parameters of a request. A parameter with the value `undefined` is not sent. */
 export type QueryParams = Readonly<Record<string, string | number | undefined>>;
-
-/** Reads an API answer of type `unknown` into a typed value, or throws an error. */
-export type Parser<T> = (value: unknown) => T;
 
 function urlWithQuery(path: string, query: QueryParams): string {
   const params = new URLSearchParams();
@@ -38,21 +37,33 @@ async function send(path: string, { method, query = {}, json }: SendOptions): Pr
   return response;
 }
 
-async function readJson<T>(response: Response, parse: Parser<T>): Promise<T> {
+/**
+ * Reads the JSON body with `schema`. An answer that does not match the schema fails here, with
+ * a message that names each wrong field, and not later in a component.
+ */
+async function readJson<T>(response: Response, schema: z.ZodType<T>): Promise<T> {
   const body: unknown = await response.json();
-  return parse(body);
+  const result = schema.safeParse(body);
+  if (!result.success) {
+    const problems = result.error.issues.map(
+      (issue) =>
+        `${issue.path.length === 0 ? '(answer)' : issue.path.map(String).join('.')}: ${issue.message}`,
+    );
+    throw new Error(`The API answer is not valid: ${problems.join('; ')}`);
+  }
+  return result.data;
 }
 
 export async function getJson<T>(
   path: string,
-  parse: Parser<T>,
+  schema: z.ZodType<T>,
   query: QueryParams = {},
 ): Promise<T> {
-  return readJson(await send(path, { method: 'GET', query }), parse);
+  return readJson(await send(path, { method: 'GET', query }), schema);
 }
 
-export async function postJson<T>(path: string, body: unknown, parse: Parser<T>): Promise<T> {
-  return readJson(await send(path, { method: 'POST', json: body }), parse);
+export async function postJson<T>(path: string, body: unknown, schema: z.ZodType<T>): Promise<T> {
+  return readJson(await send(path, { method: 'POST', json: body }), schema);
 }
 
 export async function deleteRequest(path: string): Promise<void> {

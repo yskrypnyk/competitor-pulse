@@ -9,7 +9,6 @@ describe('competitor mapper', () => {
       toCompetitor({
         id: '0b0e5a0c-1f0e-4a57-9d5c-3f1f6f3f2a11',
         public_id: 'acme-crm',
-        state: 'ACTIVE',
         created_at: T0,
         due_at: T0,
         last_listing_id: null,
@@ -21,7 +20,6 @@ describe('competitor mapper', () => {
     ).toEqual({
       internalId: '0b0e5a0c-1f0e-4a57-9d5c-3f1f6f3f2a11',
       publicId: 'acme-crm',
-      state: 'ACTIVE',
       createdAt: T0,
       dueAt: T0,
       lastListingId: null,
@@ -37,7 +35,6 @@ describe('competitor mapper', () => {
       toCompetitor({
         id: '0b0e5a0c-1f0e-4a57-9d5c-3f1f6f3f2a11',
         public_id: 'acme-crm',
-        state: 'PAUSED',
         created_at: T0,
         due_at: T1,
         last_listing_id: '42',
@@ -49,7 +46,6 @@ describe('competitor mapper', () => {
     ).toEqual({
       internalId: '0b0e5a0c-1f0e-4a57-9d5c-3f1f6f3f2a11',
       publicId: 'acme-crm',
-      state: 'PAUSED',
       createdAt: T0,
       dueAt: T1,
       lastListingId: '42',
@@ -61,8 +57,10 @@ describe('competitor mapper', () => {
   });
 
   it('makes the insert values of a new competitor, with no internal identity', () => {
-    expect(
-      toCompetitorInsert({ publicId: 'acme-crm', state: 'ACTIVE', createdAt: T0, dueAt: T1 }),
-    ).toEqual({ public_id: 'acme-crm', state: 'ACTIVE', created_at: T0, due_at: T1 });
+    expect(toCompetitorInsert({ publicId: 'acme-crm', createdAt: T0, dueAt: T1 })).toEqual({
+      public_id: 'acme-crm',
+      created_at: T0,
+      due_at: T1,
+    });
   });
 });

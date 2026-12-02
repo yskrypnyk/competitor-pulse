@@ -7,7 +7,6 @@ export function toCompetitor(row: CompetitorRow): Competitor {
   return {
     internalId: row.id,
     publicId: row.public_id,
-    state: row.state,
     createdAt: row.created_at,
     dueAt: row.due_at,
     lastListingId: row.last_listing_id,
@@ -25,7 +24,6 @@ export function toCompetitor(row: CompetitorRow): Competitor {
 export function toCompetitorInsert(competitor: NewCompetitor): CompetitorInsert {
   return {
     public_id: competitor.publicId,
-    state: competitor.state,
     created_at: competitor.createdAt,
     due_at: competitor.dueAt,
   };

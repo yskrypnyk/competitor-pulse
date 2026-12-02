@@ -52,7 +52,6 @@ describe('SnapshotController: GET /api/competitors/:id/snapshots (R8.5 to R8.7)'
       .knex('competitors')
       .insert({
         public_id: publicId,
-        state: 'ACTIVE',
         created_at: TEST_START_TIME,
         due_at: TEST_START_TIME,
       })

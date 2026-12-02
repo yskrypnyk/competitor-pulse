@@ -40,7 +40,6 @@ describe('PollService: the poll transaction (R3.3 to R3.6, R5, R2.1, R1.20a)', (
       .knex('competitors')
       .insert({
         public_id: 'acme-crm',
-        state: 'ACTIVE',
         created_at: TEST_START_TIME,
         due_at: TEST_START_TIME,
       })
@@ -367,7 +366,6 @@ describe('PollService: the poll transaction (R3.3 to R3.6, R5, R2.1, R1.20a)', (
       await app.knex('competitors').where({ id: competitorId }).delete();
       await app.knex('competitors').insert({
         public_id: 'acme-crm',
-        state: 'ACTIVE',
         created_at: at(10),
         due_at: at(10),
       });

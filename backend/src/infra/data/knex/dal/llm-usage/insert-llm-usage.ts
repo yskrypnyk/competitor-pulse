@@ -1,5 +1,4 @@
 import type { Knex } from 'knex';
-import type { LlmOperation } from '../../../../../domain/enums';
 import { TableName } from '../../knex.tables';
 
 /**
@@ -8,16 +7,11 @@ import { TableName } from '../../knex.tables';
  */
 export async function insertLlmUsage(
   services: { knex: Knex },
-  params: { calledAt: Date; operation: LlmOperation; model: string; itemCount: number },
+  params: { calledAt: Date; model: string },
 ): Promise<string> {
   const [row] = await services
     .knex(TableName.LLM_USAGE)
-    .insert({
-      called_at: params.calledAt,
-      operation: params.operation,
-      model: params.model,
-      item_count: params.itemCount,
-    })
+    .insert({ called_at: params.calledAt, model: params.model })
     .returning('id');
   if (row === undefined) {
     throw new Error('The insert of a usage record returned no row');

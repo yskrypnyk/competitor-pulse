@@ -40,9 +40,6 @@ const environmentSchema = z.object({
     .default('postgres://competitorpulse:competitorpulse@localhost:5432/competitorpulse'),
   SOURCE_BASE_URL: httpUrl().default('http://localhost:4002'),
   POLL_INTERVAL_SECONDS: integer(1).default(900),
-  // No default here: R2.1c gives it the value of POLL_INTERVAL_SECONDS.
-  QUIET_POLL_INTERVAL_SECONDS: integer(1).optional(),
-  QUIET_AFTER_HOURS: integer(1).default(24),
   SOURCE_MAX_RPS: positiveDecimal().default(4),
   SOURCE_TIMEOUT_MS: integer(1).default(10000),
   LLM_BASE_URL: httpUrl().default('http://localhost:4001/v1'),
@@ -50,10 +47,8 @@ const environmentSchema = z.object({
   LLM_MODEL: z.string().default('mock-llm'),
   LLM_TIMEOUT_MS: integer(1).default(15000),
   LLM_MAX_ATTEMPTS: integer(1).default(3),
-  LLM_BATCH_SIZE: integer(1, 5).default(1),
   // 0 is valid: it permits no LLM call.
   LLM_DAILY_CAP: integer(0).default(2000),
-  LLM_CAP_WAIT_HOURS: integer(1).default(48),
   RETENTION_DAYS: integer(1).default(90),
 });
 
@@ -129,8 +124,6 @@ export function loadConfig(env: Readonly<Record<string, string | undefined>>): A
     databaseUrl: values.DATABASE_URL,
     sourceBaseUrl: values.SOURCE_BASE_URL,
     pollIntervalSeconds: values.POLL_INTERVAL_SECONDS,
-    quietPollIntervalSeconds: values.QUIET_POLL_INTERVAL_SECONDS ?? values.POLL_INTERVAL_SECONDS,
-    quietAfterHours: values.QUIET_AFTER_HOURS,
     sourceMaxRps: values.SOURCE_MAX_RPS,
     sourceTimeoutMs: values.SOURCE_TIMEOUT_MS,
     llmBaseUrl: values.LLM_BASE_URL,
@@ -138,9 +131,7 @@ export function loadConfig(env: Readonly<Record<string, string | undefined>>): A
     llmModel: values.LLM_MODEL,
     llmTimeoutMs: values.LLM_TIMEOUT_MS,
     llmMaxAttempts: values.LLM_MAX_ATTEMPTS,
-    llmBatchSize: values.LLM_BATCH_SIZE,
     llmDailyCap: values.LLM_DAILY_CAP,
-    llmCapWaitHours: values.LLM_CAP_WAIT_HOURS,
     retentionDays: values.RETENTION_DAYS,
   };
 }

@@ -1,6 +1,6 @@
 import type { ReactElement } from 'react';
 
-import { useCompetitorsQuery } from '../queries/useCompetitorsQuery';
+import { useCompetitorsQuery } from '../queries';
 import { CompetitorRow } from './CompetitorRow';
 
 /** The table of the tracked competitors (R9.1b, R9.2, R9.5). */

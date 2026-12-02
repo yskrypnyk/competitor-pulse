@@ -24,7 +24,6 @@ export const RETENTION_GROUP_SIZE = 5000;
 
 /**
  * The retention job (plan section 3.5). It runs at the start and then one time each hour.
- * It applies to `ACTIVE` and `PAUSED` competitors (R1.14).
  */
 @Injectable()
 export class RetentionService implements OnApplicationBootstrap, OnModuleDestroy {

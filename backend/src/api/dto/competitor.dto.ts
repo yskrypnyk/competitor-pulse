@@ -1,11 +1,10 @@
-import type { CompetitorState, PollStatus } from '../../domain/enums';
+import type { PollStatus } from '../../domain/enums';
 import type { CompetitorOverview } from '../../domain/value-objects/competitor-overview.value-object';
 
 /** The `Competitor` object of the API (R8.1). All times are ISO 8601 in UTC. */
 export interface CompetitorResponse {
   /** The id that the user sent. The internal identity is not in the API. */
   readonly id: string;
-  readonly state: CompetitorState;
   readonly createdAt: string;
   readonly lastPolledAt: string | null;
   readonly lastStatus: PollStatus | null;
@@ -17,7 +16,6 @@ export function toCompetitorResponse(overview: CompetitorOverview): CompetitorRe
   const { competitor } = overview;
   return {
     id: competitor.publicId,
-    state: competitor.state,
     createdAt: competitor.createdAt.toISOString(),
     lastPolledAt: competitor.lastPolledAt?.toISOString() ?? null,
     lastStatus: competitor.lastStatus,

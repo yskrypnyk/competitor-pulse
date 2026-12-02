@@ -20,14 +20,9 @@ describe('StatusController: GET /api/status (R8.8)', () => {
     await source.close();
   });
 
-  const track = async (
-    publicId: string,
-    dueAt: Date,
-    state: 'ACTIVE' | 'PAUSED' = 'ACTIVE',
-  ): Promise<void> => {
+  const track = async (publicId: string, dueAt: Date): Promise<void> => {
     await app.knex('competitors').insert({
       public_id: publicId,
-      state,
       created_at: at(-60 * 60 * 1000),
       due_at: dueAt,
     });
@@ -36,9 +31,7 @@ describe('StatusController: GET /api/status (R8.8)', () => {
     await app.knex('llm_usage').insert(
       Array.from({ length: count }, () => ({
         called_at: calledAt,
-        operation: 'CHANGE_SUMMARY' as const,
         model: 'mock-llm',
-        item_count: 1,
       })),
     );
   };
@@ -63,13 +56,6 @@ describe('StatusController: GET /api/status (R8.8)', () => {
     await track('future-crm', at(1));
 
     expect(await status()).toMatchObject({ scheduler: { dueCount: 3, lagSeconds: 40 } });
-  });
-
-  it('does not count a PAUSED competitor (R2.2)', async () => {
-    await track('paused-crm', at(-90_000), 'PAUSED');
-    await track('acme-crm', at(-5000));
-
-    expect(await status()).toMatchObject({ scheduler: { dueCount: 1, lagSeconds: 5 } });
   });
 
   it('does not count a competitor with a poll in progress', async () => {
@@ -102,9 +88,7 @@ describe('StatusController: GET /api/status (R8.8)', () => {
   it('counts a usage record of a call that has no result yet', async () => {
     await app.knex('llm_usage').insert({
       called_at: at(0),
-      operation: 'CHANGE_SUMMARY',
       model: 'mock-llm',
-      item_count: 1,
       result: null,
     });
 

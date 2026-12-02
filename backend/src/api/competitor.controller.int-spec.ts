@@ -67,7 +67,6 @@ describe('CompetitorController', () => {
         {
           id: rows[0]?.id,
           public_id: 'acme-crm',
-          state: 'ACTIVE',
           created_at: now,
           due_at: now,
           last_listing_id: null,
@@ -116,12 +115,12 @@ describe('CompetitorController', () => {
     });
 
     it('ignores other fields of the body', async () => {
-      const response = await add({ id: 'acme-crm', state: 'PAUSED', createdAt: '2000-01-01' });
+      const response = await add({ id: 'acme-crm', createdAt: '2000-01-01' });
 
       expect(response.status).toBe(201);
       expect(response.body).toEqual({ id: 'acme-crm' });
       const row = await app.knex('competitors').first();
-      expect(row?.state).toBe('ACTIVE');
+      expect(row?.created_at).not.toEqual(new Date('2000-01-01'));
     });
 
     describe('400: the id is not valid, and the system stores nothing (R1.4)', () => {
@@ -241,7 +240,6 @@ describe('CompetitorController', () => {
       expect(response.body).toEqual([
         {
           id: 'acme-crm',
-          state: 'ACTIVE',
           createdAt: now.toISOString(),
           lastPolledAt: null,
           lastStatus: null,
@@ -314,7 +312,6 @@ describe('CompetitorController', () => {
         'lastChangedAt',
         'lastPolledAt',
         'lastStatus',
-        'state',
       ]);
       expect(JSON.stringify(response.body)).not.toContain(String(internalId));
     });
@@ -391,9 +388,8 @@ describe('CompetitorController', () => {
       expect(await app.knex('snapshots').pluck('competitor_id')).toEqual([kept?.id, kept?.id]);
     });
 
-    it('removes an ACTIVE competitor, with no pause first (R1.17)', async () => {
+    it('removes a competitor at once, with no other step first (R1.17, R1.18)', async () => {
       await add({ id: 'acme-crm' });
-      expect(await app.knex('competitors').pluck('state')).toEqual(['ACTIVE']);
 
       const response = await remove('acme-crm');
 
@@ -449,7 +445,6 @@ describe('CompetitorController', () => {
       expect(rows[0]?.id).not.toBe(first);
       expect(rows[0]).toMatchObject({
         public_id: 'acme-crm',
-        state: 'ACTIVE',
         created_at: now,
         due_at: now,
         last_listing_id: null,

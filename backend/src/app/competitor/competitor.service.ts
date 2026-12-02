@@ -3,7 +3,6 @@ import type { Knex } from 'knex';
 import { changedInLast24Hours } from '../../domain/competitor/changed-in-last-24-hours';
 import { validateCompetitorId } from '../../domain/competitor/validate-competitor-id';
 import type { Competitor } from '../../domain/entities/competitor.entity';
-import { CompetitorState } from '../../domain/enums';
 import { CompetitorAlreadyTrackedError } from '../../domain/errors/competitor-already-tracked.error';
 import { CompetitorNotFoundError } from '../../domain/errors/competitor-not-found.error';
 import { InvalidCompetitorIdError } from '../../domain/errors/invalid-competitor-id.error';
@@ -39,7 +38,6 @@ export class CompetitorService {
       {
         competitor: {
           publicId: validation.id,
-          state: CompetitorState.ACTIVE,
           createdAt: now,
           dueAt: now,
         },
@@ -64,7 +62,7 @@ export class CompetitorService {
 
   /**
    * Removes a competitor with its snapshots and its listings (R1.17 to R1.19).
-   * The state of the competitor does not matter. The usage records of its LLM calls stay (R11.8).
+   * The usage records of its LLM calls stay (R11.8).
    */
   async remove(id: string): Promise<void> {
     const removed = await removeCompetitor({ knex: this.knex }, { publicId: id });

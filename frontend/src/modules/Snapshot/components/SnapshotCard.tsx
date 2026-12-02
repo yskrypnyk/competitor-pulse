@@ -1,7 +1,7 @@
 import { useId, type ReactElement } from 'react';
 
 import { TimeText } from '../../../shared/components/TimeText';
-import type { Snapshot } from '../types/Snapshot';
+import type { Snapshot } from '../api';
 import { ChangeList } from './ChangeList';
 import { SummaryText } from './SummaryText';
 

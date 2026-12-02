@@ -11,7 +11,6 @@ const T0 = new Date('2026-09-10T12:00:00.000Z');
 
 const newCompetitor = (publicId: string, time = T0): NewCompetitor => ({
   publicId,
-  state: 'ACTIVE',
   createdAt: time,
   dueAt: time,
 });

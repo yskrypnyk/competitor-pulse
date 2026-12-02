@@ -9,15 +9,15 @@ type ReadySummaryRow = Pick<SnapshotRow, 'id' | 'changes' | 'summary_attempts'> 
 };
 
 /**
- * Gives the `PENDING` snapshots that are ready for summary work at `now` (R6.4), in the order
- * of `fetchedAt`, earliest first (R6.6). A snapshot is ready if it has no retry time, or if its
+ * Gives the `PENDING` snapshot that is ready for summary work at `now` (R6.4) and has the
+ * earliest `fetchedAt` (R6.6), or `null`. A snapshot is ready if it has no retry time, or if its
  * retry time is not later than `now`.
  */
-export async function findReadySummaries(
+export async function findReadySummary(
   services: { knex: Knex },
-  params: { now: Date; limit: number },
-): Promise<PendingSummary[]> {
-  const rows = await services
+  params: { now: Date },
+): Promise<PendingSummary | null> {
+  const row = await services
     .knex(TableName.SNAPSHOTS)
     .join(TableName.COMPETITORS, 'competitors.id', 'snapshots.competitor_id')
     .where('snapshots.summary_status', SummaryStatus.PENDING)
@@ -30,14 +30,18 @@ export async function findReadySummaries(
       { column: 'snapshots.fetched_at', order: 'asc' },
       { column: 'snapshots.id', order: 'asc' },
     ])
-    .limit(params.limit)
-    .select<ReadySummaryRow[]>('snapshots.id', 'snapshots.changes', 'snapshots.summary_attempts', {
-      public_id: 'competitors.public_id',
-    });
-  return rows.map((row) => ({
-    snapshotId: row.id,
-    competitorId: row.public_id,
-    changes: row.changes,
-    attempts: row.summary_attempts,
-  }));
+    .first<ReadySummaryRow | undefined>(
+      'snapshots.id',
+      'snapshots.changes',
+      'snapshots.summary_attempts',
+      { public_id: 'competitors.public_id' },
+    );
+  return row === undefined
+    ? null
+    : {
+        snapshotId: row.id,
+        competitorId: row.public_id,
+        changes: row.changes,
+        attempts: row.summary_attempts,
+      };
 }

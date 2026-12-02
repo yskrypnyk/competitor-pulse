@@ -16,10 +16,8 @@ import { HttpLlmConnector } from './http-llm-connector';
 const START = new Date('2026-09-10T12:00:00.000Z');
 
 const REQUEST: LlmRequest = {
-  operation: 'CHANGE_SUMMARY',
   system: 'Explain the change.',
   user: 'price: $39/mo -> $29/mo\nCompetitor: acme-crm\nSnapshot: 7',
-  itemCount: 1,
 };
 
 describe('HttpLlmConnector (R11.1 to R11.9, R6.12)', () => {
@@ -150,7 +148,7 @@ describe('HttpLlmConnector (R11.1 to R11.9, R6.12)', () => {
   describe('the usage record (R11.6, R11.7)', () => {
     it('stores the record before the request, and adds the result when the call ends', async () => {
       const held = llm.hold();
-      const pending = connectorFor().complete({ ...REQUEST, itemCount: 3 });
+      const pending = connectorFor().complete(REQUEST);
       await held.arrived;
 
       const [record, ...others] = await usage();
@@ -158,10 +156,8 @@ describe('HttpLlmConnector (R11.1 to R11.9, R6.12)', () => {
       expect(record).toEqual({
         id: record?.id,
         called_at: START,
-        operation: 'CHANGE_SUMMARY',
         model: 'test-model',
         result: null,
-        item_count: 3,
         duration_ms: null,
         prompt_tokens: null,
         completion_tokens: null,
@@ -175,7 +171,6 @@ describe('HttpLlmConnector (R11.1 to R11.9, R6.12)', () => {
         {
           called_at: START,
           result: 'OK',
-          item_count: 3,
           duration_ms: 1500,
           prompt_tokens: 40,
           completion_tokens: 9,

@@ -4,8 +4,6 @@ export interface AppConfig {
   readonly databaseUrl: string;
   readonly sourceBaseUrl: string;
   readonly pollIntervalSeconds: number;
-  readonly quietPollIntervalSeconds: number;
-  readonly quietAfterHours: number;
   readonly sourceMaxRps: number;
   readonly sourceTimeoutMs: number;
   readonly llmBaseUrl: string;
@@ -13,9 +11,7 @@ export interface AppConfig {
   readonly llmModel: string;
   readonly llmTimeoutMs: number;
   readonly llmMaxAttempts: number;
-  readonly llmBatchSize: number;
   readonly llmDailyCap: number;
-  readonly llmCapWaitHours: number;
   readonly retentionDays: number;
 }
 

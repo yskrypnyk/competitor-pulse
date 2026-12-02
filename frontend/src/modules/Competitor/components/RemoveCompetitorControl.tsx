@@ -1,6 +1,6 @@
 import { useState, type ReactElement } from 'react';
 
-import { useRemoveCompetitorMutation } from '../queries/useRemoveCompetitorMutation';
+import { useRemoveCompetitorMutation } from '../queries';
 
 /**
  * The `Remove` control of one competitor. The first click asks the user to confirm. The remove

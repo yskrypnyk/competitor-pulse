@@ -6,7 +6,7 @@ import {
   type OnModuleDestroy,
 } from '@nestjs/common';
 import type { Knex } from 'knex';
-import { LlmOperation, SummaryError, SummaryStatus } from '../../domain/enums';
+import { SummaryError, SummaryStatus } from '../../domain/enums';
 import { APP_CONFIG, type AppConfig } from '../../domain/interfaces/app-config.interface';
 import { CLOCK, type Clock } from '../../domain/interfaces/clock.interface';
 import {
@@ -21,7 +21,7 @@ import { utcDay } from '../../domain/summary/utc-day';
 import type { PendingSummary } from '../../domain/value-objects/pending-summary.value-object';
 import type { SummaryResult } from '../../domain/value-objects/summary-result.value-object';
 import { countLlmCalls } from '../../infra/data/knex/dal/llm-usage/count-llm-calls';
-import { findReadySummaries } from '../../infra/data/knex/dal/snapshot/find-ready-summaries';
+import { findReadySummary } from '../../infra/data/knex/dal/snapshot/find-ready-summary';
 import { markReadySummariesCapReached } from '../../infra/data/knex/dal/snapshot/mark-ready-summaries-cap-reached';
 import { updateSnapshotSummary } from '../../infra/data/knex/dal/snapshot/update-snapshot-summary';
 import { KNEX } from '../../infra/data/knex/knex.constants';
@@ -97,8 +97,8 @@ export class SummaryWorker implements OnApplicationBootstrap, OnModuleDestroy {
   }
 
   /**
-   * Does one pass (R6.3a): the comparison with the cap (R6.11), then one batch if the cap
-   * permits it. Gives `true` if the pass made an LLM call.
+   * Does one pass (R6.3a): the comparison with the cap (R6.11), then one LLM call for one
+   * snapshot if the cap permits it. Gives `true` if the pass made an LLM call.
    */
   async runPass(stop?: AbortSignal): Promise<boolean> {
     const services = { knex: this.knex };
@@ -111,18 +111,14 @@ export class SummaryWorker implements OnApplicationBootstrap, OnModuleDestroy {
       return false;
     }
 
-    const batch = await findReadySummaries(services, { now, limit: this.config.llmBatchSize });
-    if (batch.length === 0) {
+    const item = await findReadySummary(services, { now });
+    if (item === null) {
       return false;
     }
 
-    const request = buildSummaryRequest(batch, this.config.llmBatchSize);
     let answer: LlmAnswer;
     try {
-      answer = await this.llm.complete(
-        { operation: LlmOperation.CHANGE_SUMMARY, ...request, itemCount: batch.length },
-        stop,
-      );
+      answer = await this.llm.complete(buildSummaryRequest(item), stop);
     } catch (error) {
       // R6.13a: an error that R6.12 does not name, for example a usage record that the
       // connector cannot store. It is a failed attempt, so R6.20 gives it a limit.
@@ -134,26 +130,18 @@ export class SummaryWorker implements OnApplicationBootstrap, OnModuleDestroy {
       return true;
     }
 
-    const results: SummaryResult[] = answer.ok
-      ? parseSummaryAnswer(answer.text, batch, this.config.llmBatchSize)
-      : batch.map((item) => ({ snapshotId: item.snapshotId, ok: false, error: answer.error }));
-    const finishedAt = this.clock.now();
-    for (const item of batch) {
-      await this.write(item, results, finishedAt);
-    }
+    const result: SummaryResult = answer.ok
+      ? parseSummaryAnswer(answer.text)
+      : { ok: false, error: answer.error };
+    await this.write(item, result, this.clock.now());
     return true;
   }
 
   /** Writes the result of this attempt for one snapshot (R6.19, R6.20, R6.21). */
-  private async write(
-    item: PendingSummary,
-    results: readonly SummaryResult[],
-    now: Date,
-  ): Promise<void> {
+  private async write(item: PendingSummary, result: SummaryResult, now: Date): Promise<void> {
     const services = { knex: this.knex };
     const attempts = item.attempts + 1;
-    const result = results.find((candidate) => candidate.snapshotId === item.snapshotId);
-    if (result?.ok === true) {
+    if (result.ok) {
       await updateSnapshotSummary(services, {
         id: item.snapshotId,
         summaryStatus: SummaryStatus.READY,
@@ -171,10 +159,7 @@ export class SummaryWorker implements OnApplicationBootstrap, OnModuleDestroy {
       summaryStatus: next.summaryStatus,
       summary: null,
       // R6.21: the error is stored only with `FAILED`.
-      summaryError:
-        next.summaryStatus === SummaryStatus.FAILED
-          ? (result?.error ?? SummaryError.INVALID_RESPONSE)
-          : null,
+      summaryError: next.summaryStatus === SummaryStatus.FAILED ? result.error : null,
       attempts,
       retryAt: next.retryAt,
     });

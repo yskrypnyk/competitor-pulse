@@ -53,7 +53,6 @@ describe('SummaryWorker (R6.3 to R6.5, R6.10 to R6.13, R6.20 to R6.24)', () => {
       .knex('competitors')
       .insert({
         public_id: publicId,
-        state: 'ACTIVE',
         created_at: TEST_START_TIME,
         // Not due during these tests, so a running scheduler leaves it alone.
         due_at: at(24 * 60 * 60 * 1000),
@@ -101,9 +100,7 @@ describe('SummaryWorker (R6.3 to R6.5, R6.10 to R6.13, R6.20 to R6.24)', () => {
     await app.knex('llm_usage').insert(
       Array.from({ length: count }, () => ({
         called_at: time,
-        operation: 'CHANGE_SUMMARY' as const,
         model: 'mock-llm',
-        item_count: 1,
         result: 'OK' as const,
       })),
     );
@@ -129,18 +126,17 @@ describe('SummaryWorker (R6.3 to R6.5, R6.10 to R6.13, R6.20 to R6.24)', () => {
       });
     });
 
-    it('sends the change list, the competitor id and the snapshot id, with an item count of 1 (R6.9, R11.2a)', async () => {
+    it('sends the change list, the competitor id and the snapshot id (R6.9, R11.2)', async () => {
       const competitorId = await track('acme-crm');
       const id = await store(competitorId, 0);
 
       await worker.runPass();
 
       expect(llm.calls).toHaveLength(1);
-      expect(llm.calls[0]).toMatchObject({
-        operation: 'CHANGE_SUMMARY',
-        user: `price: $39/mo -> $29/mo\nCompetitor: acme-crm\nSnapshot: ${id}`,
-        itemCount: 1,
-      });
+      expect(Object.keys(llm.calls[0] ?? {}).sort()).toEqual(['system', 'user']);
+      expect(llm.calls[0]?.user).toBe(
+        `price: $39/mo -> $29/mo\nCompetitor: acme-crm\nSnapshot: ${id}`,
+      );
       expect(llm.calls[0]?.user).not.toContain(competitorId);
     });
 
@@ -322,9 +318,7 @@ describe('SummaryWorker (R6.3 to R6.5, R6.10 to R6.13, R6.20 to R6.24)', () => {
       await store(competitorId, 0);
       await app.knex('llm_usage').insert({
         called_at: TEST_START_TIME,
-        operation: 'CHANGE_SUMMARY',
         model: 'mock-llm',
-        item_count: 1,
       });
 
       expect(await worker.runPass()).toBe(false);
@@ -408,7 +402,7 @@ describe('SummaryWorker (R6.3 to R6.5, R6.10 to R6.13, R6.20 to R6.24)', () => {
       const id = await store(competitorId, 0);
       // Each new usage record breaks this rule, so its insert fails. Old rows are not checked.
       await app.knex.raw(
-        'ALTER TABLE llm_usage ADD CONSTRAINT llm_usage_refuse_insert CHECK (item_count < 0) NOT VALID',
+        'ALTER TABLE llm_usage ADD CONSTRAINT llm_usage_refuse_insert CHECK (called_at IS NULL) NOT VALID',
       );
 
       expect(await worker.runPass()).toBe(true);
@@ -691,7 +685,6 @@ describe('SummaryWorker (R6.3 to R6.5, R6.10 to R6.13, R6.20 to R6.24)', () => {
         await store(competitorId, 0);
         await app.knex('competitors').insert({
           public_id: 'globex',
-          state: 'ACTIVE',
           created_at: TEST_START_TIME,
           due_at: TEST_START_TIME,
         });

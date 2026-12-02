@@ -57,7 +57,7 @@ backend/src/
     status.controller.ts
     health.controller.ts
   app/                        use cases: NestJS modules and services
-    competitor/               add, list, pause, resume, remove
+    competitor/               add, list, remove
     polling/                  scheduler loop, poll transaction
     summary/                  summary worker
     retention/                hourly cleanup
@@ -69,7 +69,7 @@ backend/src/
     interfaces/               ports: clock, source client, LLM connector
     competitor/               validate-competitor-id
     listing/                  normalise-text, parse-price, format-price, listings-equal
-    polling/                  classify-response, decide-change, is-quiet
+    polling/                  classify-response, decide-change
     summary/                  initial-summary, build-summary-request, parse-summary-answer, next-attempt
   infra/                      adapters to the outside
     config/                   environment schema (R10.4)
@@ -106,7 +106,7 @@ Rules for the layers:
 
 ### 2.3 Frontend: modules
 
-The frontend has one module for each entity. Each module has the same folders.
+The frontend has one module for each entity. Each module has the same parts: `api.ts`, `queries.ts`, `components/`, and `utils/` for functions that have logic and a test.
 
 ```
 frontend/src/
@@ -117,26 +117,20 @@ frontend/src/
     CompetitorTimelinePage.tsx
   modules/
     Competitor/
-      api/                    requests to /api/competitors
-      queries/                TanStack Query keys and hooks
-      components/             CompetitorList, AddCompetitorForm, StateFilter, CompetitorRow
-      hooks/                  hooks that are not queries
-      constants/              refresh interval, filter options
-      enums/                  competitor state, poll status
-      types/                  one file for each type
+      api.ts                  zod schemas, the types from the schemas, requests to /api/competitors
+      queries.ts              TanStack Query keys and hooks
+      components/             CompetitorList, CompetitorRow, AddCompetitorForm, RemoveCompetitorControl
       utils/                  competitor status text (R9.3)
       index.ts                the public surface of the module
     Snapshot/
-      api/                    requests to /api/competitors/:id/snapshots
-      queries/
+      api.ts                  zod schemas, the types from the schemas, requests to /api/competitors/:id/snapshots
+      queries.ts              the timeline infinite query: pages of 50, refresh every 5 seconds (R9.8 to R9.10a)
       components/             Timeline, SnapshotCard, ChangeList, SummaryText
-      constants/              page size, refresh limits (R9.10)
-      enums/                  summary status, summary error
-      types/
-      utils/                  summary text (R9.7), merge of refreshed snapshots (R9.10a)
+      utils/                  summary text (R9.7)
       index.ts
   shared/
-    api/                      HTTP client, API error type
+    api/                      HTTP client (it checks each answer with a zod schema), API error type,
+                              query client and refresh interval
     components/               components that two modules use
     utils/                    helpers that two modules use
 ```
@@ -178,9 +172,8 @@ All rules that decide something are pure functions in the `domain` folders of se
 | `classifyResponse(httpResult)` gives `OK`, `INCOMPLETE`, `NOT_LISTED` or `FAILED` | R3.1, R3.2 |
 | `decideChange(lastListing, listedFlag, pollResult)` gives `changed`, the change list and the new state | R5.1 to R5.5 |
 | `initialSummary(changeList)` | R6.1 |
-| `isQuiet(createdAt, lastChangedAt, now, hours)` | R2.1a |
-| `buildSummaryRequest(batch, batchSize)` | R6.9 to R6.9b, R6.15 |
-| `parseSummaryAnswer(text, batch, batchSize)` | R6.14 to R6.19 |
+| `buildSummaryRequest(item)` | R6.9 to R6.9b |
+| `parseSummaryAnswer(text)` | R6.14, R6.18, R6.19 |
 | `nextAttempt(attempts, maxAttempts, now)` | R6.20 |
 
 ### 3.2 Polling
@@ -210,22 +203,21 @@ The snapshot exists after this transaction. Summary work starts later and in a d
 
 ### 3.3 Summary worker
 
-One loop does one pass, then sleeps a maximum of 5 seconds (R6.3a). If the pass sent a batch, the next pass starts immediately. One pass:
+One loop does one pass, then sleeps a maximum of 5 seconds (R6.3a). If the pass made an LLM call, the next pass starts immediately. One pass:
 
-1. Set `CAP_EXPIRED` on old `CAP_REACHED` snapshots (R6.4b).
-2. Count the usage records of the current UTC day. If the count is at the cap, set `CAP_REACHED` on the ready `PENDING` snapshots and stop (R6.11).
-3. Select the batch (R6.6). Set selected `CAP_REACHED` snapshots to `PENDING` (R6.6a).
-4. Call the connector with the text from `buildSummaryRequest`.
-5. Give the answer to `parseSummaryAnswer`. For each snapshot, write `READY`, or the next retry time, or `FAILED` (R6.19, R6.20).
+1. Count the usage records of the current UTC day. If the count is at the cap, set `CAP_REACHED` on the ready `PENDING` snapshots and stop (R6.11).
+2. Select the ready `PENDING` snapshot with the earliest `fetchedAt` (R6.6). If there is none, stop.
+3. Call the connector with the text from `buildSummaryRequest`.
+4. Give the answer to `parseSummaryAnswer`. Write `READY`, or the next retry time, or `FAILED` (R6.19, R6.20).
 
-Because only this loop makes LLM calls and it makes one at a time (R6.5), the count in step 2 has no race.
+Because only this loop makes LLM calls and it makes one at a time (R6.5), the count in step 1 has no race.
 
 ### 3.4 LLM connector
 
-- The interface `LlmConnector` is in `domain/interfaces`. Its implementation is in `infra/llm`. It has one method: `complete({ operation, system, user, itemCount })`. It returns `{ ok: true, text }` or `{ ok: false, error }` (R11.2).
+- The interface `LlmConnector` is in `domain/interfaces`. Its implementation is in `infra/llm`. It has one method: `complete({ system, user })`. It returns `{ ok: true, text }` or `{ ok: false, error }` (R11.2).
 - It inserts the usage record, sends the request with `fetch` and a timeout, then updates the record (R11.7).
 - It is the only file that reads `LLM_BASE_URL`, `LLM_API_KEY` and `LLM_MODEL` (R11.3).
-- Tests replace it with `FakeLlmConnector` through NestJS dependency injection (R11.10, R11.11).
+- Tests replace it with `FakeLlmConnector` through NestJS dependency injection (R11.10).
 
 ### 3.5 Retention job
 
@@ -250,7 +242,6 @@ Four tables. Time columns are `timestamptz`. Enum-like columns are `text` with a
 | --- | --- | --- |
 | `id` | `uuid` primary key | The internal identity (R1.20). |
 | `public_id` | `text` unique | The id that the user sends. A removed row frees it (R1.21). |
-| `state` | `text` | `ACTIVE` or `PAUSED`. |
 | `created_at` | `timestamptz` | |
 | `due_at` | `timestamptz` | The due time. |
 | `last_listing_id` | `bigint` null, refers to `listings` | The last listing. |
@@ -259,7 +250,7 @@ Four tables. Time columns are `timestamptz`. Enum-like columns are `text` with a
 
 Indexes:
 
-- `(due_at) WHERE state = 'ACTIVE'` for the scheduler.
+- `(due_at)` for the scheduler.
 - `(last_listing_id)` for step 3 of the retention job.
 
 ### `listings`
@@ -302,7 +293,7 @@ One row for each poll.
 Indexes:
 
 - `(competitor_id, fetched_at DESC)` for the timeline and its pages (R8.5, R8.6).
-- `(fetched_at) WHERE summary_status IN ('PENDING', 'CAP_REACHED')` for the summary worker. This index stays small.
+- `(fetched_at) WHERE summary_status = 'PENDING'` for the summary worker. This index stays small.
 - `(fetched_at)` for the retention job.
 - `(listing_id)` for step 3 of the retention job.
 
@@ -312,9 +303,8 @@ Indexes:
 | --- | --- |
 | `id` | `bigserial` primary key |
 | `called_at` | `timestamptz` |
-| `operation`, `model` | `text` |
+| `model` | `text` |
 | `result` | `text` null |
-| `item_count` | `integer` |
 | `duration_ms` | `integer` null |
 | `prompt_tokens`, `completion_tokens` | `integer` null |
 
@@ -342,13 +332,13 @@ The test of each task comes before its code.
 | Unit | Jest | Each function in `domain`. The tables in the spec (R3.1, R5.1, R6.1, R9.3, R9.7) become table-driven tests. |
 | Integration | Jest, Testcontainers, fakes | The poll transaction, the scheduler with the rate gate, the summary worker, the retention job, and the API. |
 | Acceptance | Jest, Supertest, fake source | The six tests of R10.8, from "add a competitor" to "read the timeline". |
-| Frontend | Vitest | The two text tables and the filter. |
+| Frontend | Vitest | The two text tables, the forms and the refresh. |
 | Manual check | Compose | The full system with the provided source and mock LLM, with the `/control` endpoints. |
 
 The fakes:
 
 - **Fake source.** A small HTTP server inside the test process. A test sets the next answers for each id: a listing, `404`, `429` with `Retry-After`, `500`, a delay, a body that is not JSON. It also records the start time of each request, so a test can prove R2.4.
-- **Fake LLM connector.** A test sets the next results: a text, a timeout, an error, a JSON answer with a missing entry (R11.11).
+- **Fake LLM connector.** A test sets the next results: a text, a timeout, an error, an error that the connector throws.
 - **Fake clock.** A test moves the time forward.
 
 ## 7. Build order
@@ -360,17 +350,13 @@ The fakes:
 3. `domain`: response classification and the change table.
 4. Tracking API: add, list, remove.
 5. Source client, rate gate, scheduler loop, poll transaction. Snapshots API with pages. Add `listing-source` to Compose and do the first check with the real source.
-6. LLM connector with usage records. Summary worker with batch size 1, retries, and the cap with `CAP_REACHED` as a final status. Add `mock-llm` to Compose and check with the real mock.
+6. LLM connector with usage records. Summary worker with one snapshot for each call, retries, and the cap with `CAP_REACHED` as a final status. Add `mock-llm` to Compose and check with the real mock.
 7. Retention job, `GET /api/status`.
 8. Frontend: the two views, status texts, summary texts, refresh.
 9. Compose with all six services. The six acceptance tests of R10.8 are green. README, first version.
-10. Pause and resume, the state filter, the two-step remove in the frontend.
-11. `CAP_REACHED` waits for a later day, `CAP_EXPIRED`.
-12. Quiet competitors.
-13. Batches of more than 1.
-14. README, final version. Full manual check with the `/control` endpoints.
+10. README, final version. Full manual check with the `/control` endpoints.
 
-Steps 1 to 9 give a complete system that agrees with the brief. Step 9 is the first complete milestone. Steps 10 to 13 add the other decisions one at a time.
+Steps 1 to 9 give a complete system that agrees with the brief. Spec section 5 lists the decisions that this build does not include.
 
 ## 8. Decisions in this plan that the spec left open
 

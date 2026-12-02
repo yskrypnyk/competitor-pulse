@@ -5,7 +5,12 @@ import { describe, expect, it, vi } from 'vitest';
 import type { ApiObject } from '../../../test/apiFixtures';
 import { jsonResponse, mockFetch, type RecordedRequest } from '../../../test/fetchMock';
 import { renderWithProviders } from '../../../test/renderWithProviders';
-import { idOfFetchedAt, snapshotNumber, snapshotRange } from '../../../test/snapshotSeries';
+import {
+  fetchedAtOf,
+  idOfFetchedAt,
+  snapshotNumber,
+  snapshotRange,
+} from '../../../test/snapshotSeries';
 import { Timeline } from './Timeline';
 
 const REFRESH_MS = 5_000;
@@ -54,7 +59,7 @@ async function refresh(requests: RecordedRequest[]): Promise<RecordedRequest> {
   return request;
 }
 
-describe('Timeline refresh (R9.9 to R9.10b)', () => {
+describe('Timeline refresh (R9.9, R9.10)', () => {
   it('requests the newest snapshots every 5 seconds with limit 50 for a view of 10, replaces by id and adds new snapshots at the top', async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     const endpoint = snapshotsEndpoint(snapshotRange(10, 1));
@@ -88,7 +93,35 @@ describe('Timeline refresh (R9.9 to R9.10b)', () => {
     ]);
   });
 
-  it('uses the number of snapshots in the view as the limit and keeps the older snapshots', async () => {
+  it('shows no gap and no duplicate when a new snapshot arrives while two pages are loaded', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+    const endpoint = snapshotsEndpoint(snapshotRange(120, 1));
+
+    renderWithProviders(<Timeline competitorId="acme-crm" />);
+    await screen.findByRole('list', { name: 'Snapshots' });
+    await user.click(screen.getByRole('button', { name: 'Load more' }));
+    await waitFor(() => {
+      expect(shownIds()).toHaveLength(100);
+    });
+
+    endpoint.setAll(snapshotRange(121, 1));
+    await refresh(endpoint.requests);
+    await waitFor(() => {
+      expect(shownIds()[0]).toBe('s121');
+    });
+
+    const afterRefresh = shownIds();
+    const newest = 121;
+    expect(afterRefresh).toEqual(afterRefresh.map((_id, index) => `s${newest - index}`));
+    expect(afterRefresh.length).toBeGreaterThanOrEqual(100);
+
+    await user.click(screen.getByRole('button', { name: 'Load more' }));
+    await screen.findByText('No older snapshots.');
+    expect(shownIds()).toEqual(snapshotRange(121, 1).map((snapshot) => snapshot.id));
+  });
+
+  it('requests every loaded page again, each page from the oldest snapshot of the page before it', async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
     const endpoint = snapshotsEndpoint(snapshotRange(150, 61));
@@ -100,36 +133,23 @@ describe('Timeline refresh (R9.9 to R9.10b)', () => {
     expect(shownIds()).toHaveLength(90);
 
     endpoint.setAll(snapshotRange(151, 61));
-    const request = await refresh(endpoint.requests);
-
-    expect(request.url.searchParams.get('limit')).toBe('90');
+    const count = endpoint.requests.length;
+    await refresh(endpoint.requests);
     await waitFor(() => {
       expect(shownIds()[0]).toBe('s151');
     });
+
+    const refreshRequests = endpoint.requests.slice(count).map((request) => ({
+      limit: request.url.searchParams.get('limit'),
+      before: request.url.searchParams.get('before'),
+    }));
+    expect(refreshRequests).toEqual([
+      { limit: '50', before: null },
+      { limit: '50', before: fetchedAtOf(102) },
+    ]);
     const ids = shownIds();
     expect(ids).toHaveLength(91);
     expect(new Set(ids).size).toBe(91);
     expect(ids.at(-1)).toBe('s61');
-  });
-
-  it('uses a limit of 200 for a view with 250 snapshots', async () => {
-    vi.useFakeTimers({ shouldAdvanceTime: true });
-    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
-    const endpoint = snapshotsEndpoint(snapshotRange(300, 1));
-
-    renderWithProviders(<Timeline competitorId="acme-crm" />);
-    await screen.findByRole('list', { name: 'Snapshots' });
-    for (let page = 2; page <= 5; page += 1) {
-      await user.click(screen.getByRole('button', { name: 'Load more' }));
-      await waitFor(() => {
-        expect(shownIds()).toHaveLength(page * 50);
-      });
-    }
-
-    const request = await refresh(endpoint.requests);
-
-    expect(request.url.searchParams.get('limit')).toBe('200');
-    expect(request.url.searchParams.get('before')).toBeNull();
-    expect(shownIds()).toHaveLength(250);
   });
 });

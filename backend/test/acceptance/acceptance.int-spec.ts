@@ -401,9 +401,7 @@ describe('Acceptance tests (R10.8)', () => {
     await app.knex('llm_usage').insert(
       [0, 1, 2].map(() => ({
         called_at: app.clock.now(),
-        operation: 'CHANGE_SUMMARY' as const,
         model: 'fake',
-        item_count: 1,
         result: 'TIMEOUT' as const,
       })),
     );

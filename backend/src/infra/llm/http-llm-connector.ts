@@ -89,15 +89,7 @@ export class HttpLlmConnector implements LlmConnector {
   async complete(request: LlmRequest, signal?: AbortSignal): Promise<LlmAnswer> {
     const calledAt = this.clock.now();
     // R11.7: the record is stored before the request. If the store fails, no request goes out.
-    const usageId = await insertLlmUsage(
-      { knex: this.knex },
-      {
-        calledAt,
-        operation: request.operation,
-        model: this.model,
-        itemCount: request.itemCount,
-      },
-    );
+    const usageId = await insertLlmUsage({ knex: this.knex }, { calledAt, model: this.model });
 
     const result = await this.send(request, signal);
     if (signal?.aborted === true) {

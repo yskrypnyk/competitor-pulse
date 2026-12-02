@@ -1,7 +1,7 @@
 import { useId, useState, type ReactElement, type SubmitEvent } from 'react';
 
 import { ApiError } from '../../../shared/api/apiError';
-import { useAddCompetitorMutation } from '../queries/useAddCompetitorMutation';
+import { useAddCompetitorMutation } from '../queries';
 
 /** The message for a failed add request (R9.4). */
 function errorMessage(error: Error): string {

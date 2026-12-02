@@ -2,7 +2,7 @@ import { apiSnapshot, type ApiObject } from './apiFixtures';
 
 const START = Date.UTC(2026, 8, 10, 12, 0, 0);
 
-/** The `fetchedAt` of snapshot number `n`. A larger `n` is a later poll. */
+/** A larger `n` is a later poll. */
 export function fetchedAtOf(n: number): string {
   return new Date(START + n * 60_000).toISOString();
 }

@@ -2,7 +2,7 @@ import type { ReactElement } from 'react';
 
 import type { ChangeEntry } from '../api';
 
-/** The change list of a snapshot. The old value is marked as removed, the new one as added. */
+/** The old value is marked as removed, the new one as added. */
 export function ChangeList({
   changes,
 }: {

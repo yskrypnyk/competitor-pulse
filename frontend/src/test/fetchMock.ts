@@ -1,6 +1,5 @@
 import { vi } from 'vitest';
 
-/** One request that the code under test sent through `fetch`. */
 export interface RecordedRequest {
   readonly method: string;
   readonly url: URL;
@@ -39,7 +38,7 @@ export function mockFetch(handler: Handler): RecordedRequest[] {
   return requests;
 }
 
-/** A JSON answer with the given status. A `204` answer has no body. */
+/** A `204` answer has no body. */
 export function jsonResponse(status: number, body?: unknown): Response {
   if (body === undefined) {
     return new Response(null, { status });

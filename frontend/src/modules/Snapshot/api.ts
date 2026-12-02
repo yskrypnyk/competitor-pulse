@@ -5,17 +5,13 @@ import { pollStatusSchema } from '../Competitor';
 
 const pollErrorSchema = z.enum(['TIMEOUT', 'NETWORK', 'HTTP_ERROR', 'INVALID_BODY']);
 
-/** The state of the summary of a snapshot. */
 const summaryStatusSchema = z.enum(['NOT_NEEDED', 'PENDING', 'READY', 'FAILED', 'CAP_REACHED']);
 
 /** The error of the last attempt of a `FAILED` summary. */
 const summaryErrorSchema = z.enum(['TIMEOUT', 'ERROR', 'INVALID_RESPONSE']);
 export type SummaryError = z.infer<typeof summaryErrorSchema>;
 
-/**
- * One entry of a change list. A `price` entry uses the price text of R4.8. An
- * `availability` entry uses `LISTED` and `NOT_LISTED`.
- */
+/** A `price` entry uses the price text of R4.8. An `availability` entry uses `LISTED` and `NOT_LISTED`. */
 const changeEntrySchema = z.object({
   field: z.enum(['title', 'tagline', 'price', 'description', 'availability']),
   from: z.string(),
@@ -23,10 +19,7 @@ const changeEntrySchema = z.object({
 });
 export type ChangeEntry = z.infer<typeof changeEntrySchema>;
 
-/**
- * The fields of the `Snapshot` object that the frontend shows. Other fields of the
- * answer, for example `priceDetail`, are removed by the parser.
- */
+/** Other fields of the answer, for example `priceDetail`, are removed by the parser. */
 const snapshotSchema = z.object({
   id: z.string(),
   fetchedAt: z.string(),
@@ -47,8 +40,8 @@ const snapshotSchema = z.object({
 export type Snapshot = z.infer<typeof snapshotSchema>;
 
 /**
- * `GET /api/competitors/:id/snapshots`. The answer is newest first and has only
- * snapshots whose `fetchedAt` is earlier than `before`, if `before` is set.
+ * The answer is newest first and has only snapshots whose `fetchedAt` is earlier than `before`,
+ * if `before` is set.
  */
 export function listSnapshots(
   competitorId: string,

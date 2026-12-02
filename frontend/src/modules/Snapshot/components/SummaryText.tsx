@@ -10,7 +10,7 @@ function summaryClassName(snapshot: Snapshot): string {
   return snapshot.summaryStatus === 'FAILED' ? 'summary summary--warning' : 'summary';
 }
 
-/** The summary text of a snapshot. A failed summary gets the warning style. */
+/** A failed summary gets the warning style. */
 export function SummaryText({ snapshot }: { readonly snapshot: Snapshot }): ReactElement {
   return <p className={summaryClassName(snapshot)}>{summaryText(snapshot)}</p>;
 }

@@ -43,8 +43,8 @@ export function useTimelineQuery(
 }
 
 /**
- * The changes of one competitor in the last 24 hours, requested again every 5 seconds. The key
- * starts with the detail key of the competitor, so the remove of the competitor also removes it.
+ * The key starts with the detail key of the competitor, so the remove of the competitor also
+ * removes it.
  */
 export function useRecentChangesQuery(competitorId: string): UseQueryResult<RecentChanges> {
   return useQuery({

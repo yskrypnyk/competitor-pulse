@@ -3,7 +3,6 @@ import { useId, useState, type ReactElement, type SubmitEvent } from 'react';
 import { ApiError } from '../../../shared/api/apiError';
 import { useAddCompetitorMutation } from '../queries';
 
-/** The message for a failed add request. */
 function errorMessage(error: Error): string {
   if (error instanceof ApiError && error.status === 400) {
     return 'The id is not valid.';
@@ -14,7 +13,6 @@ function errorMessage(error: Error): string {
   return 'The competitor could not be added. Try again.';
 }
 
-/** The form that adds a competitor. */
 export function AddCompetitorForm(): ReactElement {
   const inputId = useId();
   const [id, setId] = useState('');

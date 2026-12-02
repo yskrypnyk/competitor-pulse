@@ -6,7 +6,7 @@ import type { Competitor, PollStatus } from '../api';
 import { competitorStatusText } from '../utils/competitorStatusText';
 import { RemoveCompetitorControl } from './RemoveCompetitorControl';
 
-/** The badge colour of each status. The badge always shows the status text too. */
+/** The badge always shows the status text too. */
 const STATUS_BADGE: Readonly<Record<PollStatus, string>> = {
   OK: 'badge badge--ok',
   INCOMPLETE: 'badge badge--warn',
@@ -14,7 +14,6 @@ const STATUS_BADGE: Readonly<Record<PollStatus, string>> = {
   FAILED: 'badge badge--danger',
 };
 
-/** One competitor in the list view. */
 export function CompetitorRow({ competitor }: { readonly competitor: Competitor }): ReactElement {
   return (
     <tr>

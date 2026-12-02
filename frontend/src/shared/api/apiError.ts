@@ -10,7 +10,6 @@ export class ApiError extends Error {
   }
 }
 
-/** `true` if `error` is an `ApiError` with the HTTP status `status`. */
 export function isApiErrorWithStatus(error: unknown, status: number): boolean {
   return error instanceof ApiError && error.status === status;
 }

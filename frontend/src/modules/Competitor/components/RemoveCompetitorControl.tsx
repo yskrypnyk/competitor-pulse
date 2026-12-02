@@ -3,8 +3,8 @@ import { useState, type ReactElement } from 'react';
 import { useRemoveCompetitorMutation } from '../queries';
 
 /**
- * The `Remove` control of one competitor. The first click asks the user to confirm. The remove
- * request goes out only after the user confirms (R9.5a).
+ * The first click asks the user to confirm. The remove request goes out only after the user
+ * confirms (R9.5a).
  */
 export function RemoveCompetitorControl({ id }: { readonly id: string }): ReactElement {
   const [confirming, setConfirming] = useState(false);

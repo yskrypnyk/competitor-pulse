@@ -2,7 +2,7 @@ import type { z } from 'zod';
 
 import { ApiError } from './apiError';
 
-/** The query parameters of a request. A parameter with the value `undefined` is not sent. */
+/** A parameter with the value `undefined` is not sent. */
 export type QueryParams = Readonly<Record<string, string | number | undefined>>;
 
 function urlWithQuery(path: string, query: QueryParams): string {

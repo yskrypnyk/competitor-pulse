@@ -4,7 +4,6 @@ import { Link, Route, Routes } from 'react-router-dom';
 import { CompetitorListPage } from './pages/CompetitorListPage';
 import { CompetitorTimelinePage } from './pages/CompetitorTimelinePage';
 
-/** The page header and the two routes of the frontend. */
 export function App(): ReactElement {
   return (
     <>

@@ -1,5 +1,3 @@
-/* One plain stylesheet for the two views. No design system: tokens, layout, and a few components. */
-
 :root {
   color-scheme: light;
   --text: #1f2933;
@@ -63,7 +61,6 @@ h2 {
   font-size: 1.125rem;
 }
 
-/* Text for screen readers only. */
 .visually-hidden {
   position: absolute;
   width: 1px;
@@ -308,7 +305,6 @@ main.container {
   font-weight: 600;
 }
 
-/* The id and the time stay on one line. The container scrolls on small screens. */
 .table tbody th,
 .table tbody td:nth-child(2) {
   white-space: nowrap;

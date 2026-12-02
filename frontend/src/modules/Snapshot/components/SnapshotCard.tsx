@@ -27,10 +27,6 @@ function cardClassName(snapshot: Snapshot): string {
   return classes.join(' ');
 }
 
-/**
- * One snapshot in the timeline view: the time and status, the summary or the reason for no
- * summary, the change list, and the four listing fields.
- */
 export function SnapshotCard({ snapshot }: { readonly snapshot: Snapshot }): ReactElement {
   const headingId = useId();
   return (

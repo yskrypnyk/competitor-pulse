@@ -26,7 +26,6 @@ describe('parsePrice (R4.3 to R4.7)', () => {
       ['one price, format 3', 'USD 29 per month', parsed(2900, 'USD', 'MONTH')],
       ['one price, format 4', 'usd29.0/month', parsed(2900, 'USD', 'MONTH')],
 
-      // The four periods, each with its three forms.
       ['MONTH: /mo', '$5/mo', parsed(500, 'USD', 'MONTH')],
       ['MONTH: / month', '$5 / month', parsed(500, 'USD', 'MONTH')],
       ['MONTH: per month', '$5 per month', parsed(500, 'USD', 'MONTH')],
@@ -46,14 +45,12 @@ describe('parsePrice (R4.3 to R4.7)', () => {
       ['no space after a slash', '$5 /month', parsed(500, 'USD', 'MONTH')],
       ['a space after a slash, short form', '$5 / mo', parsed(500, 'USD', 'MONTH')],
 
-      // Currencies.
       ['€', '€19.50/yr', parsed(1950, 'EUR', 'YEAR')],
       ['£', '£8/seat/mo', parsed(800, 'GBP', 'SEAT_MONTH')],
       ['a three-letter code', 'CHF 29/mo', parsed(2900, 'CHF', 'MONTH')],
       ['a three-letter code in lowercase', 'eur 29/mo', parsed(2900, 'EUR', 'MONTH')],
       ['a code and a symbol give the same currency', 'GBP 8/mo', parsed(800, 'GBP', 'MONTH')],
 
-      // Amounts.
       ['a thousands separator', '$1,299.50/mo', parsed(129950, 'USD', 'MONTH')],
       ['two thousands separators', '$1,234,567/yr', parsed(123456700, 'USD', 'YEAR')],
       ['one decimal', '$19.5/mo', parsed(1950, 'USD', 'MONTH')],

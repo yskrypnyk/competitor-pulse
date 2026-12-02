@@ -8,7 +8,6 @@ import type {
 } from '../../../domain/enums';
 import type { ChangeEntry, PartialListing } from '../../../domain/value-objects';
 
-/** The names of the four tables (plan section 4). */
 export const TableName = {
   COMPETITORS: 'competitors',
   LISTINGS: 'listings',
@@ -60,7 +59,6 @@ export interface ListingRow {
   created_at: Date;
 }
 
-/** One poll. */
 export interface SnapshotRow {
   id: string;
   competitor_id: string;
@@ -87,7 +85,6 @@ export interface LlmUsageRow {
   model: string;
 }
 
-/** JSON text for a `jsonb` column. */
 export type JsonbText = string;
 
 /**

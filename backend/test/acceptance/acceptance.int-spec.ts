@@ -59,7 +59,7 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
-/** Reads a timeline answer. The fields are checked by the assertions of each test. */
+/** The fields are checked by the assertions of each test. */
 function isSnapshotList(value: unknown): value is ApiSnapshot[] {
   return Array.isArray(value) && value.every((item) => isRecord(item) && 'fetchedAt' in item);
 }

@@ -1,7 +1,6 @@
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
 import type { Socket } from 'node:net';
 
-/** One answer of the fake source. */
 export type FakeAnswer =
   | {
       readonly kind: 'RESPONSE';
@@ -14,7 +13,6 @@ export type FakeAnswer =
   /** The server gives no answer. The request stays open until the server closes. */
   | { readonly kind: 'HANG' };
 
-/** An answer with a JSON body. */
 export const json = (
   status: number,
   body: unknown,
@@ -26,7 +24,6 @@ export const json = (
   body: JSON.stringify(body),
 });
 
-/** An answer with a text body, for example HTML. */
 export const text = (status: number, body: string): FakeAnswer => ({
   kind: 'RESPONSE',
   status,
@@ -34,7 +31,7 @@ export const text = (status: number, body: string): FakeAnswer => ({
   body,
 });
 
-/** `200` with a listing. The fields can have any type, so a test can send a field that is not valid. */
+/** The fields can have any type, so a test can send a field that is not valid. */
 export const listing = (fields: Record<string, unknown>): FakeAnswer => json(200, fields);
 
 export const notFound = (): FakeAnswer => json(404, { error: 'not_found' });
@@ -47,11 +44,9 @@ export const closeConnection = (): FakeAnswer => ({ kind: 'CLOSE' });
 
 export const hang = (): FakeAnswer => ({ kind: 'HANG' });
 
-/** An answer that waits for the test. */
 export interface HeldAnswer {
   /** Ends when the request for this answer is at the server. */
   readonly arrived: Promise<void>;
-  /** Sends the answer. */
   release(answer: FakeAnswer): void;
 }
 

@@ -1,7 +1,7 @@
 import type { ReactElement } from 'react';
 import { Link, useParams } from 'react-router-dom';
 
-import { Timeline } from '../modules/Snapshot';
+import { RecentChanges, Timeline } from '../modules/Snapshot';
 
 export function CompetitorTimelinePage(): ReactElement {
   const { id = '' } = useParams();
@@ -11,6 +11,7 @@ export function CompetitorTimelinePage(): ReactElement {
         <Link to="/">All competitors</Link>
       </p>
       <h1>Timeline of {id}</h1>
+      <RecentChanges competitorId={id} />
       <Timeline competitorId={id} />
     </main>
   );

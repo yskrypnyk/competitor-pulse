@@ -3,7 +3,6 @@ export interface AddCompetitorResponse {
 }
 
 /**
- * Reads the `id` of the body of `POST /api/competitors`, which is `{ "id": string }`.
  * The body can be of each JSON type, or missing. The answer is then `undefined`, which is
  * not a valid id.
  */

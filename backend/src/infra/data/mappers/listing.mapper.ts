@@ -2,7 +2,6 @@ import type { StoredListing } from '../../../domain/entities';
 import type { Listing } from '../../../domain/value-objects';
 import type { ListingInsert, ListingRow } from '../knex/knex.tables';
 
-/** The listing columns of a row of the `listings` table. */
 export type ListingColumns = Pick<
   ListingRow,
   | 'title'
@@ -14,7 +13,6 @@ export type ListingColumns = Pick<
   | 'price_period'
 >;
 
-/** Makes the listing from the listing columns. */
 export function toListing(row: ListingColumns): Listing {
   return {
     title: row.title,
@@ -33,7 +31,6 @@ export function toStoredListing(row: ListingRow): StoredListing {
   return { id: row.id, listing: toListing(row) };
 }
 
-/** Makes the values for the insert of a listing of one competitor. */
 export function toListingInsert(params: {
   competitorId: string;
   listing: Listing;

@@ -16,7 +16,6 @@ import { deleteOldSnapshots } from '../../infra/data/knex/dal/snapshot';
 import { KNEX } from '../../infra/data/knex/knex.constants';
 import { BACKGROUND_WORK, type BackgroundWorkOptions } from '../background-work';
 
-/** The time between two runs of the job. */
 const RUN_INTERVAL_MS = 60 * 60 * 1000;
 
 /** The maximum number of rows that one statement removes (plan section 3.5). */
@@ -49,7 +48,6 @@ export class RetentionService implements OnApplicationBootstrap, OnModuleDestroy
     await this.stop();
   }
 
-  /** Starts the loop. It does nothing if the loop runs. */
   start(): void {
     if (this.stopper !== null) {
       return;
@@ -58,7 +56,7 @@ export class RetentionService implements OnApplicationBootstrap, OnModuleDestroy
     this.loop = this.run(this.stopper.signal);
   }
 
-  /** Stops the loop and waits for its end. A run in progress completes first. */
+  /** A run in progress completes first. */
   async stop(): Promise<void> {
     this.stopper?.abort();
     this.stopper = null;

@@ -2,7 +2,6 @@ import type { Competitor } from '../../../domain/entities';
 import type { NewCompetitor } from '../../../domain/value-objects';
 import type { CompetitorInsert, CompetitorRow } from '../knex/knex.tables';
 
-/** Makes the competitor entity from a row of the `competitors` table. */
 export function toCompetitor(row: CompetitorRow): Competitor {
   return {
     internalId: row.id,
@@ -17,10 +16,7 @@ export function toCompetitor(row: CompetitorRow): Competitor {
   };
 }
 
-/**
- * Makes the values for the insert of a new competitor.
- * The row has no `id`: the database makes the internal identity.
- */
+/** The row has no `id`: the database makes the internal identity. */
 export function toCompetitorInsert(competitor: NewCompetitor): CompetitorInsert {
   return {
     public_id: competitor.publicId,

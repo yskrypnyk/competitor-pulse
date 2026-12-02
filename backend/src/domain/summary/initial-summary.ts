@@ -1,7 +1,6 @@
 import { Availability, ChangeField, SummaryStatus } from '../enums';
 import type { ChangeEntry } from '../value-objects';
 
-/** The summary values of a new snapshot. */
 export interface InitialSummary {
   readonly summaryStatus: SummaryStatus;
   readonly summary: string | null;
@@ -18,7 +17,6 @@ function isAvailability(value: string): value is Availability {
 }
 
 /**
- * Gives the summary status and the summary of a new snapshot from its change list.
  * An empty change list is a snapshot with `changed: false`.
  * Only a change of a listing field waits for the LLM.
  */

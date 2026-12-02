@@ -3,5 +3,4 @@ export interface BackgroundWorkOptions {
   readonly startBackgroundWork: boolean;
 }
 
-/** Injection token for the `BackgroundWorkOptions`. */
 export const BACKGROUND_WORK = Symbol('BACKGROUND_WORK');

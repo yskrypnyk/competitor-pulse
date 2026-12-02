@@ -61,7 +61,6 @@ export class SummaryWorker implements OnApplicationBootstrap, OnModuleDestroy {
     await this.stop();
   }
 
-  /** Starts the loop. It does nothing if the loop runs. */
   start(): void {
     if (this.stopper !== null) {
       return;
@@ -96,10 +95,7 @@ export class SummaryWorker implements OnApplicationBootstrap, OnModuleDestroy {
     }
   }
 
-  /**
-   * Does one pass: the comparison with the cap, then one LLM call for one
-   * snapshot if the cap permits it. Gives `true` if the pass made an LLM call.
-   */
+  /** Gives `true` if the pass made an LLM call. */
   async runPass(stop?: AbortSignal): Promise<boolean> {
     const services = { knex: this.knex };
     const now = this.clock.now();
@@ -137,7 +133,6 @@ export class SummaryWorker implements OnApplicationBootstrap, OnModuleDestroy {
     return true;
   }
 
-  /** Writes the result of this attempt for one snapshot. */
   private async write(item: PendingSummary, result: SummaryResult, now: Date): Promise<void> {
     const services = { knex: this.knex };
     const attempts = item.attempts + 1;

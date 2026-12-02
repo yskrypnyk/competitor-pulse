@@ -3,7 +3,7 @@ import type { PollError, PollStatus, SummaryError, SummaryStatus } from '../../d
 import { formatPrice } from '../../domain/listing/format-price';
 import type { ChangeEntry, PriceDetail } from '../../domain/value-objects';
 
-/** The `Snapshot` object of the API. All times are ISO 8601 in UTC. */
+/** All times are ISO 8601 in UTC. */
 export interface SnapshotResponse {
   /** A string, because the stored id can be larger than a JavaScript number. */
   readonly id: string;

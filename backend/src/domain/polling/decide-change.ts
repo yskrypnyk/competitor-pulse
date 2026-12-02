@@ -4,7 +4,6 @@ import { pricesEqual } from '../listing/parse-price';
 import { textsEqual } from '../listing/text';
 import type { ChangeEntry, Listing, PollResult } from '../value-objects';
 
-/** What one poll means for a competitor. */
 export interface ChangeDecision {
   readonly changed: boolean;
   /** `true` only for the first listing that the system stores for the competitor. */
@@ -22,10 +21,7 @@ export interface ChangeDecision {
   readonly listed: boolean | null;
 }
 
-/**
- * The entries for the listing fields that are not equal, in a constant order.
- * `from` is from the last listing and `to` is from the new listing.
- */
+/** `from` is from the last listing and `to` is from the new listing. The order is constant. */
 function fieldChanges(from: Listing, to: Listing): ChangeEntry[] {
   const changes: ChangeEntry[] = [];
   if (!textsEqual(from.title, to.title)) {
@@ -120,7 +116,6 @@ export function decideChange(
     if (changes.length === 0) {
       return { ...noChange, listed: true };
     }
-    // Row 4.
     return {
       changed: true,
       firstListing: false,

@@ -10,7 +10,6 @@ import { getListing, insertListing } from '../../infra/data/knex/dal/listing';
 import { insertSnapshot } from '../../infra/data/knex/dal/snapshot';
 import { KNEX } from '../../infra/data/knex/knex.constants';
 
-/** Stores the result of one poll. */
 @Injectable()
 export class PollService {
   constructor(
@@ -88,7 +87,6 @@ export class PollService {
     });
   }
 
-  /** The start time of the poll plus the poll interval. */
   nextDueAt(pollStartedAt: Date): Date {
     return new Date(pollStartedAt.getTime() + this.config.pollIntervalSeconds * 1000);
   }

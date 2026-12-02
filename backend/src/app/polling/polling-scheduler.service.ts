@@ -58,17 +58,14 @@ export class PollingScheduler implements OnApplicationBootstrap, OnModuleDestroy
     await this.stop();
   }
 
-  /** The number of polls in progress. */
   get pollsInProgress(): number {
     return this.inProgress.size;
   }
 
-  /** The internal identities of the competitors with a poll in progress. */
   competitorsInProgress(): string[] {
     return [...this.inProgress.keys()];
   }
 
-  /** Starts the loop. It does nothing if the loop runs. */
   start(): void {
     if (this.stopper !== null) {
       return;
@@ -145,7 +142,7 @@ export class PollingScheduler implements OnApplicationBootstrap, OnModuleDestroy
     return true;
   }
 
-  /** Waits for the answer of the source and stores the result of the poll. It does not throw. */
+  /** It does not throw. */
   private async finishPoll(
     competitor: Competitor,
     fetchedAt: Date,

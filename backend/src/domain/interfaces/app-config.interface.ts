@@ -14,5 +14,4 @@ export interface AppConfig {
   readonly retentionDays: number;
 }
 
-/** Injection token for the `AppConfig` value. */
 export const APP_CONFIG = Symbol('APP_CONFIG');

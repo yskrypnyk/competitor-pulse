@@ -5,7 +5,6 @@ export type NextAttempt =
   | { readonly summaryStatus: typeof SummaryStatus.FAILED; readonly retryAt: null };
 
 /**
- * Decides what follows the failed attempt number `attempt` of a snapshot.
  * Before the maximum, the snapshot waits `2 × 2^(attempt-1)` seconds from `now`.
  * At the maximum, the summary is `FAILED`.
  */

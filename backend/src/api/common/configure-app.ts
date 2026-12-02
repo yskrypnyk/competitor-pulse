@@ -1,6 +1,5 @@
 import type { INestApplication } from '@nestjs/common';
 
-/** All routes of the backend start with this prefix. */
 export const API_PREFIX = 'api';
 
 /**

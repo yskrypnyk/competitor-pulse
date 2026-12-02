@@ -1,7 +1,6 @@
 import type { SummaryItem } from '../value-objects';
 import { MAX_SUMMARY_LENGTH } from './parse-summary-answer';
 
-/** The two texts of one LLM call. */
 export interface SummaryRequest {
   readonly system: string;
   readonly user: string;

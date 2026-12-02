@@ -129,7 +129,7 @@ frontend/src/
     Snapshot/
       api.ts                  zod schemas, the types from the schemas, requests to /api/competitors/:id/snapshots
       queries.ts              the timeline infinite query: pages of 50, refresh every 5 seconds (R9.8 to R9.10a)
-      components/             Timeline, SnapshotCard, ChangeList, SummaryText
+      components/             RecentChanges, Timeline, SnapshotCard, ChangeList, SummaryText
       utils/                  summary text (R9.7)
       index.ts
   shared/

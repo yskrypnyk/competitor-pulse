@@ -1,16 +1,14 @@
 import { SummaryError } from '../enums';
 import type { SummaryResult } from '../value-objects';
 
-/** The maximum length of a usable summary text. */
 export const MAX_SUMMARY_LENGTH = 600;
 
-/** The summary text after the whitespace at its ends is removed, or `null`. */
 function usableSummary(text: string): string | null {
   const trimmed = text.trim();
   return trimmed.length >= 1 && trimmed.length <= MAX_SUMMARY_LENGTH ? trimmed : null;
 }
 
-/** Reads the answer text of one LLM call. The answer text is the summary text. */
+/** The answer text is the summary text. */
 export function parseSummaryAnswer(text: string): SummaryResult {
   const summary = usableSummary(text);
   return summary === null

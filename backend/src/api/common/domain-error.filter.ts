@@ -22,11 +22,7 @@ function toHttpException(error: DomainError): HttpException {
   }
 }
 
-/**
- * Turns an error of the service rules into its HTTP answer (`400`, `404` or `409`).
- * The body has the same form as the other error answers of the API:
- * `{ statusCode, error, message }`.
- */
+/** The body has the same form as the other error answers of the API: `{ statusCode, error, message }`. */
 @Catch(DomainError)
 export class DomainErrorFilter extends BaseExceptionFilter {
   override catch(error: DomainError, host: ArgumentsHost): void {

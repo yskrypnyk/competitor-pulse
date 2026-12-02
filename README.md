@@ -49,6 +49,7 @@ The configuration is in [`.env.example`](.env.example). Copy it to `.env` and ch
 | `POST /api/competitors` with `{ "id": string }` | `201`, or `400` for an invalid id, or `409` for an id that is already tracked. |
 | `DELETE /api/competitors/:id` | `204`, or `404`. |
 | `GET /api/competitors/:id/snapshots?limit=&before=` | The snapshots, newest first. Pages with `limit` (1 to 200, default 50) and `before`. |
+| `GET /api/competitors/:id/recent-changes` | The changes of the last 24 hours: for each field, the value 24 hours ago, the value now and the number of changes. |
 | `GET /api/status` | The due competitors and the lag of the scheduler, and the LLM calls of the day. |
 
 Each snapshot has the listing fields, `changed`, the change list, and `summary` with `summaryStatus` and `summaryError`. Thus the frontend can tell why a snapshot has no summary (R8, R9.7).
@@ -144,8 +145,8 @@ The brief gives four numbers that do not fit together (spec section 4).
 
 | Need | Limit | Answer |
 | --- | --- | --- |
-| 6,000 competitors each 15 minutes is 6.7 requests each second. | The source permits 5 requests each second. | One full round takes about 22 minutes at 4.5 requests each second. The polls start late and in order, and `GET /api/status` shows the lag. The proposed next measure: a longer interval for quiet competitors, which have no change in the last 24 hours. 1,500 active competitors at 15 minutes and 4,500 quiet competitors at 30 minutes need 1,500 / 900 + 4,500 / 1,800 = 1.7 + 2.5 = 4.2 requests each second. This is less than 4.5. |
-| Up to 576,000 polls each day, and each one can be a change. | 2,000 LLM calls each day. | Availability changes use no call. The change list shows each change without the LLM. At the cap, polling continues, and the snapshot shows why it has no summary. The proposed next measure: batches of up to 5 changes in one call, with a JSON answer. Then 2,000 calls give a maximum of 10,000 summaries each day. One failed call then fails 5 snapshots, and a batch costs more tokens than one change. |
+| 6,000 competitors each 15 minutes is 6.7 requests each second. | The source permits 5 requests each second. | One full round takes about 22 minutes at 4.5 requests each second. The polls start late and in order, and `GET /api/status` shows the lag. For a production build, the author proposed a longer interval for quiet competitors, which have no change in the last 24 hours. 1,500 active competitors at 15 minutes and 4,500 quiet competitors at 30 minutes need 1,500 / 900 + 4,500 / 1,800 = 1.7 + 2.5 = 4.2 requests each second. This is less than 4.5. |
+| Up to 576,000 polls each day, and each one can be a change. | 2,000 LLM calls each day. | Availability changes use no call. The change list shows each change without the LLM. At the cap, polling continues, and the snapshot shows why it has no summary. For a production build, the author proposed to use batches: more than one change in one call, with a JSON answer. Then 2,000 calls give 2,000 × batch size summaries each day, for example 10,000 with a batch size of 5. One failed call then fails all snapshots of its batch, and a batch costs more tokens than one change. |
 | 90 days of history for each poll. | No limit. | 6,000 × 96 × 90 is 52 million snapshots. The listing text is stored one time. Indexes support the timeline pages, and the retention job removes old rows in groups. Monthly partitions are the next step at a larger size. |
 
 ## Not in this build
@@ -166,11 +167,4 @@ The full list is in spec section 5.
 
 ## AI tools
 
-> The author must check the wording of this section before the hand-over.
-
 Claude Code was used for the specification, the plan, the tasks and the code. The process was spec first: the requirements, the design and the tasks are in `specs/`. The work was test-first: the test of each task was written before its code, and the author reviewed each step before the next one started. The repository keeps the tests of the rules, the acceptance tests and the frontend tests.
-
-Places where the author changed what the AI proposed:
-
-- The AI proposed repository interfaces and classes for the database. The author replaced them with plain query functions `fn(services: { knex }, params)`.
-- The AI proposed to parse a price and store it as one text in a standard format. The author chose typed fields: an amount in cents, a currency and a period type, with the original text stored beside them.

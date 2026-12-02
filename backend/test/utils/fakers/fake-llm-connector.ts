@@ -8,7 +8,6 @@ import type {
 /** One planned result of the fake connector: an answer, or an error that the call throws. */
 export type FakeLlmResult = LlmAnswer | Error;
 
-/** A result that waits for the test. */
 export interface HeldLlmResult {
   /** Ends when the call for this result has started. */
   readonly arrived: Promise<void>;
@@ -19,10 +18,8 @@ type Planned =
   | { readonly held: false; readonly result: FakeLlmResult }
   | { readonly held: true; onArrival(finish: (result: FakeLlmResult) => void): void };
 
-/** A text answer. */
 export const answer = (text: string): LlmAnswer => ({ ok: true, text });
 
-/** A failed call. */
 export const failure = (error: SummaryError): LlmAnswer => ({ ok: false, error });
 
 /**
@@ -69,12 +66,10 @@ export class FakeLlmConnector implements LlmConnector {
     };
   }
 
-  /** The requests of all calls, in their order. */
   get calls(): readonly LlmRequest[] {
     return [...this.recorded];
   }
 
-  /** The largest number of calls that were in progress at one time. */
   get maxCallsInProgress(): number {
     return this.maxActive;
   }

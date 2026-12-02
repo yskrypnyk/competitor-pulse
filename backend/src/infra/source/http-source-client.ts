@@ -3,7 +3,6 @@ import { SourceResponseKind } from '../../domain/enums';
 import { APP_CONFIG, type AppConfig } from '../../domain/interfaces/app-config.interface';
 import type { SourceResponse } from '../../domain/value-objects';
 
-/** The source over HTTP, at `SOURCE_BASE_URL`. */
 @Injectable()
 export class HttpSourceClient {
   private readonly baseUrl: string;
@@ -15,7 +14,6 @@ export class HttpSourceClient {
   }
 
   /**
-   * Sends one `GET /listings/:id` request and gives its result as a plain value.
    * It does not throw: a timeout and a failed connection are results.
    * When `signal` aborts, the request stops and the result is a failed connection.
    */

@@ -5,10 +5,7 @@ import { toCompetitor, toCompetitorInsert } from '../../mappers/competitor.mappe
 import { TableName } from '../knex.tables';
 import type { PollStatus } from '../../../../domain/enums';
 
-/**
- * Stores a new competitor. The database makes its internal identity.
- * Gives `null`, and stores nothing, if a competitor with this public id exists.
- */
+/** Gives `null`, and stores nothing, if a competitor with this public id exists. */
 export async function addCompetitor(
   services: { knex: Knex },
   params: { competitor: NewCompetitor },
@@ -50,11 +47,7 @@ interface DueSummaryRow {
   earliest: Date | null;
 }
 
-/**
- * Counts the due competitors that have no poll in progress, and gives the earliest due time
- * of those competitors. A competitor is due when its due time is not later than `now`.
- * `earliestDueAt` is `null` if the count is 0.
- */
+/** A competitor is due when its due time is not later than `now`. `earliestDueAt` is `null` if the count is 0. */
 export async function countDueCompetitors(
   services: { knex: Knex },
   params: { now: Date; inProgress: readonly string[] },
@@ -69,7 +62,6 @@ export async function countDueCompetitors(
   return { count: Number(row?.count ?? 0), earliestDueAt: row?.earliest ?? null };
 }
 
-/** Reads a competitor by the id that the user sent. Gives `null` if the system does not track it. */
 export async function findCompetitorByPublicId(
   services: { knex: Knex },
   params: { publicId: string },
@@ -81,11 +73,7 @@ export async function findCompetitorByPublicId(
   return row === undefined ? null : toCompetitor(row);
 }
 
-/**
- * Gives the due competitor with the earliest due time, or `null` if none is due.
- * A competitor is due when its due time is not later than `now`.
- * `inProgress` has the internal identities that have a poll in progress.
- */
+/** `inProgress` has the internal identities that have a poll in progress. */
 export async function findNextDueCompetitor(
   services: { knex: Knex },
   params: { now: Date; inProgress: readonly string[] },
@@ -100,7 +88,6 @@ export async function findNextDueCompetitor(
   return row === undefined ? null : toCompetitor(row);
 }
 
-/** Gives all competitors, in the order of their public ids, ascending. */
 export async function listCompetitors(services: { knex: Knex }): Promise<Competitor[]> {
   // The "C" collation gives the order of the character codes. Thus the order does not depend
   // on the locale of the database. The query builder has no collation option.
@@ -144,7 +131,7 @@ export async function removeCompetitor(
   return removed > 0;
 }
 
-/** Sets the due time of a competitor. It changes nothing if the system removed the competitor. */
+/** It changes nothing if the system removed the competitor. */
 export async function setCompetitorDueAt(
   services: { knex: Knex },
   params: { internalId: string; dueAt: Date },
@@ -155,7 +142,6 @@ export async function setCompetitorDueAt(
     .update({ due_at: params.dueAt });
 }
 
-/** Writes the state of a competitor at the end of a poll that made a snapshot. */
 export async function updateCompetitorAfterPoll(
   services: { knex: Knex },
   params: {

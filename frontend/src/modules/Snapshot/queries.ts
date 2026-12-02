@@ -1,12 +1,14 @@
 import {
   useInfiniteQuery,
+  useQuery,
   type InfiniteData,
   type UseInfiniteQueryResult,
+  type UseQueryResult,
 } from '@tanstack/react-query';
 
 import { REFRESH_INTERVAL_MS } from '../../shared/api/queryClient';
 import { competitorQueryKeys } from '../Competitor';
-import { listSnapshots, type Snapshot } from './api';
+import { getRecentChanges, listSnapshots, type RecentChanges, type Snapshot } from './api';
 
 /** The `limit` of each page request. It is the default of the API. */
 const PAGE_SIZE = 50;
@@ -36,6 +38,18 @@ export function useTimelineQuery(
     initialPageParam: NEWEST,
     getNextPageParam: (lastPage) =>
       lastPage.length < PAGE_SIZE ? undefined : lastPage.at(-1)?.fetchedAt,
+    refetchInterval: REFRESH_INTERVAL_MS,
+  });
+}
+
+/**
+ * The changes of one competitor in the last 24 hours, requested again every 5 seconds. The key
+ * starts with the detail key of the competitor, so the remove of the competitor also removes it.
+ */
+export function useRecentChangesQuery(competitorId: string): UseQueryResult<RecentChanges> {
+  return useQuery({
+    queryKey: [...competitorQueryKeys.detail(competitorId), 'recent-changes'],
+    queryFn: () => getRecentChanges(competitorId),
     refetchInterval: REFRESH_INTERVAL_MS,
   });
 }

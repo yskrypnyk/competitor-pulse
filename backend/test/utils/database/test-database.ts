@@ -5,10 +5,8 @@ import '../../../src/infra/data/knex/knex.tables';
 import { ADMIN_URL_VARIABLE } from './test-globals';
 
 export interface TestDatabase {
-  /** The address of this database, for a `DATABASE_URL` value. */
   readonly url: string;
   readonly knex: Knex;
-  /** Closes the connections and removes the database. */
   destroy(): Promise<void>;
 }
 

@@ -13,16 +13,13 @@ import { loadConfig } from '../../../src/infra/config/config';
 import { createTestDatabase } from '../database/test-database';
 import { FakeClock } from '../fakers/fake-clock';
 
-/** The start time of the fake clock in a test application. */
 export const TEST_START_TIME = new Date('2026-09-10T12:00:00.000Z');
 
 export interface TestApp {
-  /** The HTTP server, for Supertest. */
   readonly server: Server;
   /** A second connection to the database of the application, to prepare and to examine rows. */
   readonly knex: Knex;
   readonly clock: FakeClock;
-  /** Gives a service of the application. */
   get<T>(type: Type<T>): T;
   close(): Promise<void>;
 }

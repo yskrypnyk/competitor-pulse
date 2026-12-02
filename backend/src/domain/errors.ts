@@ -1,9 +1,6 @@
 import { ErrorKind } from './enums';
 
-/**
- * A request that the rules of the service refuse.
- * The message is for the user of the API.
- */
+/** The message is for the user of the API. */
 export abstract class DomainError extends Error {
   abstract readonly kind: ErrorKind;
 
@@ -13,7 +10,6 @@ export abstract class DomainError extends Error {
   }
 }
 
-/** The system already tracks the id of an add request. */
 export class CompetitorAlreadyTrackedError extends DomainError {
   readonly kind = ErrorKind.CONFLICT;
 
@@ -22,7 +18,6 @@ export class CompetitorAlreadyTrackedError extends DomainError {
   }
 }
 
-/** The system does not track the id of the request. */
 export class CompetitorNotFoundError extends DomainError {
   readonly kind = ErrorKind.NOT_FOUND;
 
@@ -31,7 +26,6 @@ export class CompetitorNotFoundError extends DomainError {
   }
 }
 
-/** The id of an add request is not valid. */
 export class InvalidCompetitorIdError extends DomainError {
   readonly kind = ErrorKind.INVALID_INPUT;
 

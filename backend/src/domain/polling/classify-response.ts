@@ -9,7 +9,6 @@ function isJsonObject(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
-/** Gives the JSON object of a body text, or `null` if the body is not a JSON object. */
 function parseJsonObject(body: string): Record<string, unknown> | null {
   try {
     const value: unknown = JSON.parse(body);
@@ -20,8 +19,7 @@ function parseJsonObject(body: string): Record<string, unknown> | null {
 }
 
 /**
- * Gives the poll result of one source response.
- * It reads only the four listing fields, in any order, and normalises each one.
+ * Reads only the four listing fields, in any order, and normalises each one.
  *
  * A `429` answer is not a poll and makes no snapshot (R2.7). The caller handles it before this
  * function, so this function refuses it.

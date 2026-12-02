@@ -31,7 +31,6 @@ export async function deleteUnusedOldListings(
   return knex(TableName.LISTINGS).whereIn('id', unused).delete();
 }
 
-/** Reads a stored listing. Gives `null` if no listing has this id. */
 export async function getListing(
   services: { knex: Knex },
   params: { id: string },
@@ -40,7 +39,6 @@ export async function getListing(
   return row === undefined ? null : toStoredListing(row);
 }
 
-/** Stores a new version of the listing of a competitor. Gives its id. */
 export async function insertListing(
   services: { knex: Knex },
   params: { competitorId: string; listing: Listing; createdAt: Date },

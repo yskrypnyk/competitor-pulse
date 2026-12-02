@@ -19,7 +19,6 @@ const completionSchema = z.object({
 
 const HTTP_OK = 200;
 
-/** Reads the body of a `200` answer. */
 function readCompletion(body: string): LlmAnswer {
   let json: unknown;
   try {

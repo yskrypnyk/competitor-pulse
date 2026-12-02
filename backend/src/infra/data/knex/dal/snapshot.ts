@@ -8,9 +8,9 @@ import {
   toSnapshot,
 } from '../../mappers/snapshot.mapper';
 import type { Snapshot } from '../../../../domain/entities';
+import type { ChangedSnapshot } from '../../../../domain/recent-changes';
 
 /**
- * Removes one group of snapshots whose `fetchedAt` is earlier than `before`.
  * Gives the number of removed snapshots. The caller repeats it until the number is 0.
  * A group of a limited size keeps each statement short.
  */
@@ -30,16 +30,11 @@ export async function deleteOldSnapshots(
     .delete();
 }
 
-/** The columns that the query reads: the snapshot and the id of its competitor. */
 type ReadySummaryRow = Pick<SnapshotRow, 'id' | 'changes' | 'summary_attempts'> & {
   public_id: string;
 };
 
-/**
- * Gives the `PENDING` snapshot that is ready for summary work at `now` and has the
- * earliest `fetchedAt`, or `null`. A snapshot is ready if it has no retry time, or if its
- * retry time is not later than `now`.
- */
+/** A snapshot is ready if it has no retry time, or if its retry time is not later than `now`. */
 export async function findReadySummary(
   services: { knex: Knex },
   params: { now: Date },
@@ -73,7 +68,27 @@ export async function findReadySummary(
       };
 }
 
-/** Stores the snapshot of one poll. Gives its id. */
+/**
+ * Gives the snapshots of one competitor with `changed: true` whose `fetchedAt` is later than
+ * `since`, oldest first (R8.9). It uses the index on `(competitor_id, fetched_at DESC)`.
+ */
+export async function listChangedSnapshotsSince(
+  services: { knex: Knex },
+  params: { competitorId: string; since: Date },
+): Promise<ChangedSnapshot[]> {
+  const rows = await services
+    .knex(TableName.SNAPSHOTS)
+    .where('competitor_id', params.competitorId)
+    .where('changed', true)
+    .where('fetched_at', '>', params.since)
+    .orderBy([
+      { column: 'fetched_at', order: 'asc' },
+      { column: 'id', order: 'asc' },
+    ])
+    .select<Pick<SnapshotRow, 'fetched_at' | 'changes'>[]>('fetched_at', 'changes');
+  return rows.map((row) => ({ fetchedAt: row.fetched_at, changes: row.changes }));
+}
+
 export async function insertSnapshot(
   services: { knex: Knex },
   params: { snapshot: NewSnapshot },
@@ -89,11 +104,9 @@ export async function insertSnapshot(
 }
 
 /**
- * Gives the snapshots of one competitor, newest first, each with the fields of its listing.
  * It uses the index on `(competitor_id, fetched_at DESC)`.
  *
  * @param params.competitorId The internal identity of the competitor.
- * @param params.limit The maximum number of snapshots.
  * @param params.before Only snapshots whose `fetchedAt` is earlier. `null` is no limit of time.
  */
 export async function listSnapshots(
@@ -125,10 +138,7 @@ export async function listSnapshots(
   return rows.map(toSnapshot);
 }
 
-/**
- * Sets `CAP_REACHED` on each `PENDING` snapshot that is ready at `now`.
- * A snapshot that waits for its retry time stays `PENDING`. Gives the number of snapshots.
- */
+/** A snapshot that waits for its retry time stays `PENDING`. */
 export async function markReadySummariesCapReached(
   services: { knex: Knex },
   params: { now: Date },

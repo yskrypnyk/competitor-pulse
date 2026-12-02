@@ -298,6 +298,21 @@ Reason for R6.9b: With the mock LLM, the summary is a constant sentence and the 
 }
 ```
 
+- **R8.9** `GET /api/competitors/:id/recent-changes` answers `200` with the changes of the last 24 hours, in this object. A snapshot is in the period if it has `changed: true` and its `fetchedAt` is less than 24 hours before the time of the request. If the system does not track the id, the answer is `404`.
+
+```jsonc
+{
+  "since": "2026-09-09T12:00:00Z",         // the time of the request minus 24 hours
+  "changeCount": 3,                         // number of snapshots in the period
+  "lastChangedAt": "2026-09-10T09:01:00Z",  // fetchedAt of the newest snapshot in the period, or null
+  "fields": [                               // one entry for each field that changed in the period
+    { "field": "price", "from": "$39/mo", "to": "$29/mo", "changeCount": 2 }
+  ]
+}
+```
+
+- **R8.9a** For each field, `from` is the `from` value of the oldest change list entry of that field in the period. `to` is the `to` value of the newest entry of that field. `changeCount` is the number of entries of that field. The order of `fields` is `title`, `tagline`, `price`, `description`, `availability`.
+
 ### R9. Frontend
 
 The frontend uses React. It has no styling requirements.
@@ -318,6 +333,7 @@ The frontend uses React. It has no styling requirements.
 - **R9.5** Each competitor in the list has a link to its timeline view and a `Remove` control.
 - **R9.5a** The `Remove` control asks the user to confirm. The confirmation text says that the remove also removes the history. The frontend sends the remove request only after the user confirms.
 - **R9.6** The timeline view shows the snapshots of one competitor, newest first. For each snapshot it shows `fetchedAt`, `status`, the four listing fields and the change list.
+- **R9.6a** Above the snapshots, the timeline view shows the changes of the last 24 hours from R8.9. For each field in `fields`, it shows the field name, `from → to` and the number of changes. If `changeCount` is 0, it shows `No changes in the last 24 hours.` R9.9 also requests R8.9 again.
 - **R9.7** For each snapshot, the timeline view shows the summary text from this table.
 
 | Condition | Text |

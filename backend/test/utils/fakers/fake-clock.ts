@@ -50,7 +50,6 @@ export class FakeClock implements Clock {
     });
   }
 
-  /** The number of `sleep` calls that have not ended. */
   get pendingSleeps(): number {
     return this.sleepers.length;
   }

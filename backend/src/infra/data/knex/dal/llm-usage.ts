@@ -1,10 +1,7 @@
 import type { Knex } from 'knex';
 import { TableName } from '../knex.tables';
 
-/**
- * Counts the usage records whose `calledAt` is from `from` to before `to`.
- * A record of a call in progress, and of a call that a stop ended, also counts (R6.24).
- */
+/** A record of a call in progress, and of a call that a stop ended, also counts (R6.24). */
 export async function countLlmCalls(
   services: { knex: Knex },
   params: { from: Date; to: Date },
@@ -18,7 +15,6 @@ export async function countLlmCalls(
   return Number(row?.count ?? 0);
 }
 
-/** Removes the usage records whose `calledAt` is earlier than `before`. */
 export async function deleteOldLlmUsage(
   services: { knex: Knex },
   params: { before: Date },

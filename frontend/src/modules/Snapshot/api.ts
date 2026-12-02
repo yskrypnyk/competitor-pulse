@@ -61,3 +61,22 @@ export function listSnapshots(
     { limit, before },
   );
 }
+
+/** The net change of one field in the last 24 hours. */
+const fieldChangeSchema = changeEntrySchema.extend({ changeCount: z.number().int() });
+
+/** The changes of one competitor in the last 24 hours, one entry for each field. */
+const recentChangesSchema = z.object({
+  changeCount: z.number().int(),
+  lastChangedAt: z.string().nullable(),
+  fields: z.array(fieldChangeSchema),
+});
+export type RecentChanges = z.infer<typeof recentChangesSchema>;
+
+/** `GET /api/competitors/:id/recent-changes`. */
+export function getRecentChanges(competitorId: string): Promise<RecentChanges> {
+  return getJson(
+    `/api/competitors/${encodeURIComponent(competitorId)}/recent-changes`,
+    recentChangesSchema,
+  );
+}

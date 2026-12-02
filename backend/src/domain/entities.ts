@@ -1,7 +1,6 @@
 import type { PollStatus, PollError, SummaryError, SummaryStatus } from './enums';
 import type { ChangeEntry, PartialListing, Listing } from './value-objects';
 
-/** A competitor that the user tracks. */
 export interface Competitor {
   /**
    * The internal identity. Polls and snapshots belong to it.
@@ -16,15 +15,11 @@ export interface Competitor {
   readonly lastListingId: string | null;
   /** The listed flag. `null` is "not set". */
   readonly listed: boolean | null;
-  /** `fetchedAt` of the newest snapshot. */
   readonly lastPolledAt: Date | null;
-  /** `status` of the newest snapshot. */
   readonly lastStatus: PollStatus | null;
-  /** `fetchedAt` of the newest snapshot with `changed: true`. */
   readonly lastChangedAt: Date | null;
 }
 
-/** The stored result of one poll. */
 export interface Snapshot {
   readonly id: string;
   readonly fetchedAt: Date;

@@ -1,0 +1,71 @@
+import { Inject, Injectable } from '@nestjs/common';
+import type { Knex } from 'knex';
+import { changedInLast24Hours, validateCompetitorId } from '../../domain/competitor';
+import type { Competitor } from '../../domain/entities';
+import {
+  CompetitorAlreadyTrackedError,
+  CompetitorNotFoundError,
+  InvalidCompetitorIdError,
+} from '../../domain/errors';
+import { CLOCK, type Clock } from '../../domain/interfaces/clock.interface';
+import type { CompetitorOverview } from '../../domain/value-objects';
+import {
+  addCompetitor,
+  listCompetitors,
+  removeCompetitor,
+} from '../../infra/data/knex/dal/competitor';
+import { KNEX } from '../../infra/data/knex/knex.constants';
+
+@Injectable()
+export class CompetitorService {
+  constructor(
+    @Inject(KNEX) private readonly knex: Knex,
+    @Inject(CLOCK) private readonly clock: Clock,
+  ) {}
+
+  /**
+   * `id` is the value of the request, of any type.
+   * This sends no request to the source: the first poll finds out if the source has the id (R1.7).
+   */
+  async add(id: unknown): Promise<Competitor> {
+    const validation = validateCompetitorId(id);
+    if (!validation.valid) {
+      throw new InvalidCompetitorIdError();
+    }
+
+    // R1.8: the due time is the creation time, so the first poll starts as soon as possible.
+    const now = this.clock.now();
+    const competitor = await addCompetitor(
+      { knex: this.knex },
+      {
+        competitor: {
+          publicId: validation.id,
+          createdAt: now,
+          dueAt: now,
+        },
+      },
+    );
+    if (competitor === null) {
+      throw new CompetitorAlreadyTrackedError();
+    }
+    return competitor;
+  }
+
+  async list(): Promise<CompetitorOverview[]> {
+    const competitors = await listCompetitors({ knex: this.knex });
+    // One time for the full list, so that all competitors use the same time of the request.
+    const now = this.clock.now();
+    return competitors.map((competitor) => ({
+      competitor,
+      changedInLast24h: changedInLast24Hours(competitor.lastChangedAt, now),
+    }));
+  }
+
+  /** The usage records of its LLM calls stay (R11.8). */
+  async remove(id: string): Promise<void> {
+    const removed = await removeCompetitor({ knex: this.knex }, { publicId: id });
+    if (!removed) {
+      throw new CompetitorNotFoundError();
+    }
+  }
+}

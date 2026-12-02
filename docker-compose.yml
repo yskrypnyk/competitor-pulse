@@ -1,0 +1,97 @@
+name: competitor-pulse
+
+# The database account of this local system. It is not a secret.
+x-database-url: &database-url postgres://competitorpulse:competitorpulse@db:5432/competitorpulse
+
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: competitorpulse
+      POSTGRES_PASSWORD: competitorpulse
+      POSTGRES_DB: competitorpulse
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready --username competitorpulse --dbname competitorpulse']
+      interval: 2s
+      timeout: 5s
+      retries: 30
+
+  # Applies the database migrations and stops (R10.2).
+  migrate:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    command:
+      ['node_modules/.bin/knex', 'migrate:latest', '--knexfile', 'dist/infra/data/knex/knexfile.js']
+    environment:
+      DATABASE_URL: *database-url
+    depends_on:
+      db:
+        condition: service_healthy
+
+  backend:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    environment:
+      DATABASE_URL: *database-url
+      # The provided source in this network. To use a different source, set the variable in `.env`.
+      SOURCE_BASE_URL: ${SOURCE_BASE_URL:-http://listing-source:4002}
+      # The provided source changes its listings every 120 seconds (R10.5).
+      POLL_INTERVAL_SECONDS: ${POLL_INTERVAL_SECONDS:-60}
+      SOURCE_MAX_RPS: ${SOURCE_MAX_RPS:-4}
+      SOURCE_TIMEOUT_MS: ${SOURCE_TIMEOUT_MS:-10000}
+      # The provided mock LLM in this network (R10.3, R10.6). To use a different LLM, set these
+      # variables in `.env` (R11.5).
+      LLM_BASE_URL: ${LLM_BASE_URL:-http://mock-llm:4001/v1}
+      LLM_API_KEY: ${LLM_API_KEY:-mock}
+      LLM_MODEL: ${LLM_MODEL:-mock-llm}
+      LLM_TIMEOUT_MS: ${LLM_TIMEOUT_MS:-15000}
+      LLM_MAX_ATTEMPTS: ${LLM_MAX_ATTEMPTS:-3}
+      LLM_DAILY_CAP: ${LLM_DAILY_CAP:-2000}
+      RETENTION_DAYS: ${RETENTION_DAYS:-90}
+    ports:
+      - '3000:3000'
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      listing-source:
+        condition: service_started
+      mock-llm:
+        condition: service_started
+
+  # The React frontend. nginx serves the built files and sends `/api` to `backend`.
+  frontend:
+    build:
+      context: .
+      dockerfile: frontend/Dockerfile
+    ports:
+      - '8080:80'
+    depends_on:
+      backend:
+        condition: service_started
+
+  # The provided source, with no changes. The port is open on the host for its `/control` endpoints.
+  listing-source:
+    image: node:22-alpine
+    working_dir: /app
+    command: ['node', 'listing-source-server.mjs']
+    volumes:
+      - ./listing-source:/app:ro
+    ports:
+      - '4002:4002'
+
+  # The provided mock LLM, with no changes. The port is open on the host for its `/control` endpoints.
+  mock-llm:
+    image: python:3.13-alpine
+    working_dir: /app
+    command: ['python3', '-u', 'mock-llm-server.py']
+    volumes:
+      - ./mock-llm:/app:ro
+    ports:
+      - '4001:4001'
+
+volumes:
+  db-data:

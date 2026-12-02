@@ -1,0 +1,45 @@
+import type { PollStatus, PollError, SummaryError, SummaryStatus } from './enums';
+import type { ChangeEntry, PartialListing, Listing } from './value-objects';
+
+export interface Competitor {
+  /**
+   * The internal identity. Polls and snapshots belong to it.
+   * The system never uses the same value again, and it never leaves the backend.
+   */
+  readonly internalId: string;
+  /** The id that the user sent, for example `acme-crm`. The API sends it as `id`. */
+  readonly publicId: string;
+  readonly createdAt: Date;
+  readonly dueAt: Date;
+  /** The stored listing that is the last listing. `null` is `none`. */
+  readonly lastListingId: string | null;
+  /** The listed flag. `null` is "not set". */
+  readonly listed: boolean | null;
+  readonly lastPolledAt: Date | null;
+  readonly lastStatus: PollStatus | null;
+  readonly lastChangedAt: Date | null;
+}
+
+export interface Snapshot {
+  readonly id: string;
+  readonly fetchedAt: Date;
+  readonly status: PollStatus;
+  readonly error: PollError | null;
+  /**
+   * The listing fields. An `OK` snapshot has the four fields of its stored listing.
+   * An `INCOMPLETE` snapshot has its present fields. All other snapshots have four `null` values.
+   */
+  readonly listing: PartialListing;
+  readonly changed: boolean;
+  readonly firstListing: boolean;
+  readonly changes: readonly ChangeEntry[];
+  readonly summary: string | null;
+  readonly summaryStatus: SummaryStatus;
+  readonly summaryError: SummaryError | null;
+}
+
+/** One stored version of a listing. Snapshots with no change refer to the same one. */
+export interface StoredListing {
+  readonly id: string;
+  readonly listing: Listing;
+}

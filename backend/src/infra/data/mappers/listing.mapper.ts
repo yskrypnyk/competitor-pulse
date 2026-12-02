@@ -1,0 +1,51 @@
+import type { StoredListing } from '../../../domain/entities';
+import type { Listing } from '../../../domain/value-objects';
+import type { ListingInsert, ListingRow } from '../knex/knex.tables';
+
+export type ListingColumns = Pick<
+  ListingRow,
+  | 'title'
+  | 'tagline'
+  | 'description'
+  | 'price_original_text'
+  | 'price_amount_cents'
+  | 'price_currency'
+  | 'price_period'
+>;
+
+export function toListing(row: ListingColumns): Listing {
+  return {
+    title: row.title,
+    tagline: row.tagline,
+    price: {
+      originalText: row.price_original_text,
+      amountCents: row.price_amount_cents,
+      currency: row.price_currency,
+      period: row.price_period,
+    },
+    description: row.description,
+  };
+}
+
+export function toStoredListing(row: ListingRow): StoredListing {
+  return { id: row.id, listing: toListing(row) };
+}
+
+export function toListingInsert(params: {
+  competitorId: string;
+  listing: Listing;
+  createdAt: Date;
+}): ListingInsert {
+  const { listing } = params;
+  return {
+    competitor_id: params.competitorId,
+    title: listing.title,
+    tagline: listing.tagline,
+    description: listing.description,
+    price_original_text: listing.price.originalText,
+    price_amount_cents: listing.price.amountCents,
+    price_currency: listing.price.currency,
+    price_period: listing.price.period,
+    created_at: params.createdAt,
+  };
+}

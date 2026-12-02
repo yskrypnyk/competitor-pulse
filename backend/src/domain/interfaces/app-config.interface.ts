@@ -1,0 +1,17 @@
+export interface AppConfig {
+  readonly port: number;
+  readonly databaseUrl: string;
+  readonly sourceBaseUrl: string;
+  readonly pollIntervalSeconds: number;
+  readonly sourceMaxRps: number;
+  readonly sourceTimeoutMs: number;
+  readonly llmBaseUrl: string;
+  readonly llmApiKey: string;
+  readonly llmModel: string;
+  readonly llmTimeoutMs: number;
+  readonly llmMaxAttempts: number;
+  readonly llmDailyCap: number;
+  readonly retentionDays: number;
+}
+
+export const APP_CONFIG = Symbol('APP_CONFIG');

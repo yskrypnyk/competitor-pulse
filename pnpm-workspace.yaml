@@ -1,0 +1,11 @@
+packages:
+  - backend
+  - frontend
+
+# No dependency needs its install script. These four are optional native builds
+# of test tooling, and each has a JavaScript or prebuilt fallback.
+allowBuilds:
+  '@parcel/watcher': false
+  cpu-features: false
+  protobufjs: false
+  ssh2: false

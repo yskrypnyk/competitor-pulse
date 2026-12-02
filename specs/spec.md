@@ -1,7 +1,5 @@
 # CompetitorPulse: specification
 
-Status: draft for review. Date: 1 Dec 2026.
-
 This file states what the system does. The file `plan.md` states the design of the system.
 
 The order of work is `spec.md`, then `plan.md`, then `tasks.md`, then code. The test of each task comes before its code.
@@ -42,10 +40,7 @@ The system has one user. The system has no authentication.
 | Summary work | The background work that writes the summaries of `PENDING` snapshots. |
 | LLM call | One HTTP request to the LLM. |
 | Due time | The time at which a competitor is ready for its next poll. |
-| Quiet competitor | A competitor that agrees with the two conditions in R2.1a. |
-| Batch | The group of 1 to 5 snapshots that one LLM call summarises. |
-| Attempt | For one snapshot: one LLM call whose batch contains that snapshot. |
-| State | `ACTIVE` or `PAUSED` for each competitor. The system polls only `ACTIVE` competitors. |
+| Attempt | For one snapshot: one LLM call for that snapshot. |
 | Price detail | The typed form of a price: `originalText`, `amountCents`, `currency`, `period` (R4.3). |
 
 All times in the API are ISO 8601 in UTC.
@@ -62,36 +57,19 @@ All times in the API are ISO 8601 in UTC.
 - **R1.6** If the id is valid and new, the system stores the competitor. The system answers `201`.
 - **R1.7** The system sends no request to the source during the add request. The system accepts an id that the source does not know.
 - **R1.8** The due time of a new competitor is its creation time. Thus the first poll starts as soon as R2.3 and R2.4 permit.
-- **R1.9** Each competitor has a `state`. The value is `ACTIVE` or `PAUSED`. The state of a new competitor is `ACTIVE`.
-- **R1.10** The user can pause an `ACTIVE` competitor. The system sets the state to `PAUSED`. The system keeps the snapshots, the last listing and the listed flag.
-- **R1.11** The system starts no poll for a `PAUSED` competitor.
-- **R1.12** A poll that is in progress at the time of the pause continues. The system stores its snapshot.
-- **R1.13** Summary work continues for the `PENDING` snapshots of a `PAUSED` competitor.
-- **R1.14** R7.2 applies to `ACTIVE` competitors and to `PAUSED` competitors.
-- **R1.15** The user can resume a `PAUSED` competitor. The system sets the state to `ACTIVE`. The system sets the due time to the time of the request.
-- **R1.15a** If a poll of that competitor is in progress at the time of the resume, R2.1 applies when the poll ends. Thus the due time from R2.1 replaces the due time from R1.15.
-- **R1.16** After a resume, R5.1 uses the stored last listing and the stored listed flag. Thus the first poll reports a change that occurred during the pause.
-- **R1.17** The user can remove a competitor. The API accepts the remove request for an `ACTIVE` competitor and for a `PAUSED` competitor.
+- **R1.17** The user can remove a competitor.
 - **R1.18** On a remove request, the system removes the competitor, its snapshots and its summary work. The system answers `204`.
 - **R1.19** If the system does not track the id, the remove request answers `404`.
 - **R1.20** Each poll and each snapshot belongs to the internal identity of a competitor, not to its id.
 - **R1.20a** If a poll result arrives for an internal identity that the system removed, the system does not store the result. If an LLM answer has a summary for a removed snapshot, the system ignores that summary.
 - **R1.21** If the user adds a removed id again, the system creates a new competitor with a new internal identity and no snapshots. Thus a late poll result of the removed competitor does not go to the new competitor.
-- **R1.22** R1.5 applies to a `PAUSED` competitor. The add request does not change its state.
 
 Reason for R1.7: A `404` from the source has two possible meanings. The id does not exist, or the listing is not available at this time. The source is also slow and not reliable.
 
-Reason for R1.17: The brief specifies `DELETE /api/competitors/:id -> 204`. Thus the API does not refuse the request for an `ACTIVE` competitor. The frontend makes the remove a second step after the pause (R9.5).
-
 ### R2. Polling
 
-- **R2.1** When a poll ends with a snapshot, the system sets the due time. The new due time is the start time of that poll plus the poll interval of the competitor.
-- **R2.1a** A competitor is a quiet competitor if these two conditions are true at the time the system sets the due time:
-  1. Its `createdAt` is more than `QUIET_AFTER_HOURS` hours before that time.
-  2. It has no snapshot with `changed: true` in the last `QUIET_AFTER_HOURS` hours. This condition includes the snapshot of the poll that ended.
-- **R2.1b** The poll interval of a quiet competitor is `QUIET_POLL_INTERVAL_SECONDS`. The poll interval of all other competitors is `POLL_INTERVAL_SECONDS`.
-- **R2.1c** If `QUIET_POLL_INTERVAL_SECONDS` is not set, its value is the value of `POLL_INTERVAL_SECONDS`. Thus, by default, all competitors have the same poll interval.
-- **R2.2** A competitor is due when its state is `ACTIVE` and its due time is not later than the current time.
+- **R2.1** When a poll ends with a snapshot, the system sets the due time. The new due time is the start time of that poll plus `POLL_INTERVAL_SECONDS`. All competitors have the same poll interval.
+- **R2.2** A competitor is due when its due time is not later than the current time.
 - **R2.3** The system polls due competitors in the order of their due times. The earliest due time is first.
 - **R2.4** The system starts requests to the source a minimum of `1 / SOURCE_MAX_RPS` seconds apart. This limit applies to all competitors together.
 - **R2.5** When the source answers `429`, the system starts no new request to the source for the `Retry-After` time. Requests that are in progress continue.
@@ -103,6 +81,7 @@ Reason for R1.17: The brief specifies `DELETE /api/competitors/:id -> 204`. Thus
 - **R2.11** The system does not repeat an `INCOMPLETE` or `FAILED` poll before the next due time.
 - **R2.12** If the system cannot poll all competitors in one interval, the polls start late. The order in R2.3 still applies. The system does not skip a competitor.
 - **R2.12a** A competitor has one due time. Thus a late competitor has one poll that waits. The system does not add a poll for each interval that passed.
+- **R2.12b** If an error that R3.2 does not name stops a poll, the system stores no snapshot. The system sets the due time as in R2.1. Thus one competitor with an error does not stop the polls of the other competitors.
 - **R2.13** The system reads the source address from `SOURCE_BASE_URL`. The system gets listings only through HTTP requests to that address.
 
 ### R3. Poll results
@@ -214,23 +193,16 @@ Facts about the provided source, from its README and its code:
 
 - **R6.2** The system makes no LLM call for the first three rows of R6.1.
 - **R6.3** The system does summary work in the background. Polling does not wait for summary work.
-- **R6.3a** Summary work runs in passes. A new pass starts a maximum of 5 seconds after the last pass ended. Each pass does R6.4b, then R6.11, then one batch if R6.11 permits.
+- **R6.3a** Summary work runs in passes. A new pass starts a maximum of 5 seconds after the last pass ended. Each pass does R6.11, then one LLM call if R6.11 permits.
 - **R6.3b** The change of the UTC day needs no special action. The first pass of the new day finds a daily count of 0.
 - **R6.4** A `PENDING` snapshot is ready for summary work in one of these two conditions. It has no retry time. Or its retry time is not later than the current time.
-- **R6.4a** A `CAP_REACHED` snapshot waits for the daily count of a later UTC day. It is not final.
-- **R6.4b** Before each comparison in R6.11, the system examines each `CAP_REACHED` snapshot. If its `fetchedAt` is more than `LLM_CAP_WAIT_HOURS` hours before the current time, the system sets `summaryStatus` to `CAP_EXPIRED`. Thus the change to `CAP_EXPIRED` occurs in the first pass after the age limit, not at the limit.
 - **R6.5** The system has a maximum of one LLM call in progress.
-- **R6.6** For each LLM call, the system makes one batch. The batch has a maximum of `LLM_BATCH_SIZE` snapshots. The system fills the batch in this order:
-  1. Ready `PENDING` snapshots in the order of `fetchedAt`, earliest first.
-  2. If the batch is not full, `CAP_REACHED` snapshots in the order of `fetchedAt`, newest first.
-- **R6.6a** When the system puts a `CAP_REACHED` snapshot into a batch, it sets its `summaryStatus` to `PENDING`. The attempt count of the snapshot keeps its value.
-- **R6.7** The system does not wait for more snapshots. If one snapshot is ready, the batch has one snapshot.
-- **R6.8** `LLM_BATCH_SIZE` is an integer from 1 to 5. The default is 1.
-- **R6.9** The LLM request contains, for each snapshot in the batch, the snapshot id, the competitor id and the change list.
+- **R6.6** Each LLM call is for one snapshot. The system takes the ready `PENDING` snapshot with the earliest `fetchedAt`.
+- **R6.9** The LLM request contains the change list of that snapshot. It contains no snapshot id and no competitor id.
 - **R6.9a** The instructions for the LLM are in the system text. The user text contains only the data from R6.9.
-- **R6.9b** If `LLM_BATCH_SIZE` is 1, the user text starts with the change list. Each entry is one line in the format `<field>: <from> -> <to>`. The competitor id and the snapshot id follow the change list.
-- **R6.10** The system counts LLM calls for each UTC day. The count is the number of usage records of that day (R11.6). One batch is one LLM call.
-- **R6.11** Before the system makes a batch, it compares the count with `LLM_DAILY_CAP`. If the count is not less than the cap, the system makes no batch and no LLM call. The system sets `summaryStatus` to `CAP_REACHED` for each ready `PENDING` snapshot.
+- **R6.9b** The user text is the change list. Each entry is one line in the format `<field>: <from> -> <to>`.
+- **R6.10** The system counts LLM calls for each UTC day. The count is the number of usage records of that day (R11.6).
+- **R6.11** Before the system makes an LLM call, it compares the count with `LLM_DAILY_CAP`. If the count is not less than the cap, the system makes no LLM call. The system sets `summaryStatus` to `CAP_REACHED` for each ready `PENDING` snapshot. `CAP_REACHED` is final.
 - **R6.11a** Polling continues when the count is not less than the cap. The system stores snapshots and change lists as usual.
 - **R6.12** If the count is less than the cap, the system makes the LLM call. The call can end with one error from this table.
 
@@ -240,30 +212,18 @@ Facts about the provided source, from its README and its code:
 | `ERROR` | The connection failed, or the HTTP status is not `200`. |
 | `INVALID_RESPONSE` | The HTTP status is `200`, and `choices[0].message.content` is not a string with one or more characters. |
 
-- **R6.13** If the call ends with an error, the attempt fails with that error for each snapshot in the batch.
-- **R6.14** If `LLM_BATCH_SIZE` is 1, the answer text is the summary text of the one snapshot in the batch.
-- **R6.15** If `LLM_BATCH_SIZE` is more than 1, the request tells the LLM to answer with JSON in this format. This rule also applies to a batch with one snapshot.
-
-```json
-{ "summaries": [{ "snapshotId": "…", "summary": "…" }] }
-```
-
-- **R6.16** For R6.15, the system accepts the JSON with or without a Markdown code block around it. If the answer text is not JSON in this format, the attempt fails with `INVALID_RESPONSE` for each snapshot in the batch.
-- **R6.17** For R6.15, the system finds the summary text of each snapshot by `snapshotId`.
-  - If the answer has no entry for a snapshot, the attempt fails with `INVALID_RESPONSE` for that snapshot only.
-  - If the answer has two or more entries for a snapshot, the system uses the first entry.
-  - The system ignores an entry whose `snapshotId` is not in the batch.
+- **R6.13** If the call ends with an error, the attempt fails with that error.
+- **R6.13a** If the connector stops with an error that R6.12 does not name, the attempt fails with `ERROR`. Thus R6.20 applies, and such an error cannot cause attempts with no limit.
+- **R6.14** The answer text is the summary text of the snapshot.
 - **R6.18** To examine a summary text, the system first removes whitespace from its start and end. The summary text is usable if the result is a string with 1 to 600 characters.
-- **R6.19** If the summary text is usable, the system stores it as `summary`. The system sets `summaryStatus` to `READY`. If the summary text is not usable, the attempt fails with `INVALID_RESPONSE` for that snapshot only.
+- **R6.19** If the summary text is usable, the system stores it as `summary`. The system sets `summaryStatus` to `READY`. If the summary text is not usable, the attempt fails with `INVALID_RESPONSE`.
 - **R6.20** The system counts the attempts of each snapshot. After attempt number `n` of a snapshot fails:
   - If `n` is less than `LLM_MAX_ATTEMPTS`, the snapshot stays `PENDING`. The system sets its retry time to the current time plus `2 × 2^(n-1)` seconds.
   - If `n` is equal to `LLM_MAX_ATTEMPTS`, the system sets `summaryStatus` to `FAILED`. The system stores the error of that attempt as `summaryError`.
 - **R6.21** The `summaryError` value is `null` unless `summaryStatus` is `FAILED`.
-- **R6.22** `FAILED` and `CAP_EXPIRED` are final. The system does no more summary work for that snapshot.
-- **R6.23** After a restart, the system continues the summary work for each `PENDING` snapshot and each `CAP_REACHED` snapshot. The daily count, the attempt count and the retry time of each snapshot keep their values.
-- **R6.24** If the backend stops during an LLM call, the usage record of that call stays and counts (R11.7). The attempt count of the snapshots in that batch does not increase.
-
-Reason for R6.8: The provided mock LLM cannot answer with JSON. It repeats the first 160 characters of the request. Thus the default batch size is 1, and the answer text is the summary.
+- **R6.22** `FAILED` and `CAP_REACHED` are final. The system does no more summary work for that snapshot.
+- **R6.23** After a restart, the system continues the summary work for each `PENDING` snapshot. The daily count, the attempt count and the retry time of each snapshot keep their values.
+- **R6.24** If the backend stops during an LLM call, the usage record of that call stays and counts (R11.7). The attempt count of the snapshot does not increase.
 
 Reason for R6.9b: With the mock LLM, the summary is a constant sentence and the first 160 characters of the user text. Thus the user sees the start of the change list in the summary. This is a property of the mock, not a real summary.
 
@@ -276,13 +236,11 @@ Reason for R6.9b: With the mock LLM, the summary is a constant sentence and the 
 ### R8. API
 
 - **R8.1** `GET /api/competitors` answers `200` with a list of `Competitor` objects. The order is by `id`, ascending.
-- **R8.1a** The competitors request accepts one optional query parameter, `state`. The value is `ACTIVE` or `PAUSED`. The answer then has only competitors with that state. Without `state`, the answer has all competitors. If the value is not valid, the answer is `400`.
 
 ```jsonc
 // Competitor
 {
   "id": "acme-crm",
-  "state": "ACTIVE",                      // ACTIVE | PAUSED
   "createdAt": "2026-09-10T11:00:00Z",
   "lastPolledAt": "2026-09-10T12:00:00Z", // fetchedAt of the newest snapshot, or null
   "lastStatus": "OK",                     // status of the newest snapshot, or null
@@ -294,8 +252,6 @@ Reason for R6.9b: With the mock LLM, the summary is a constant sentence and the 
 - **R8.2** `changedInLast24h` is `true` if `lastChangedAt` is not `null` and is less than 24 hours before the time of the request. In all other conditions it is `false`.
 - **R8.3** `POST /api/competitors` with body `{ "id": string }` answers `201` with `{ "id": string }`, or `400`, or `409` (R1).
 - **R8.4** `DELETE /api/competitors/:id` answers `204` or `404` (R1).
-- **R8.4a** `PATCH /api/competitors/:id` with body `{ "state": "ACTIVE" | "PAUSED" }` sets the state (R1.10, R1.15). It answers `200` with the `Competitor` object.
-- **R8.4b** If the competitor already has the requested state, the PATCH request changes nothing and answers `200`. If the body is not valid, the answer is `400`. If the system does not track the id, the answer is `404`.
 - **R8.5** `GET /api/competitors/:id/snapshots` answers `200` with a list of `Snapshot` objects. The order is by `fetchedAt`, newest first. If the system does not track the id, the answer is `404`.
 - **R8.6** The snapshots request accepts two optional query parameters.
   - `limit`: an integer from 1 to 200. The default is 50. The answer has a maximum of `limit` snapshots.
@@ -323,7 +279,7 @@ Reason for R6.9b: With the mock LLM, the summary is a constant sentence and the 
   "firstListing": false,     // R5.5
   "changes": [{ "field": "price", "from": "$39/mo", "to": "$29/mo" }],
   "summary": "Price dropped from $39/mo to $29/mo.", // string or null
-  "summaryStatus": "READY",  // NOT_NEEDED | PENDING | READY | FAILED | CAP_REACHED | CAP_EXPIRED
+  "summaryStatus": "READY",  // NOT_NEEDED | PENDING | READY | FAILED | CAP_REACHED
   "summaryError": null       // TIMEOUT | ERROR | INVALID_RESPONSE | null
 }
 ```
@@ -340,15 +296,28 @@ Reason for R6.9b: With the mock LLM, the summary is a constant sentence and the 
 }
 ```
 
+- **R8.9** `GET /api/competitors/:id/recent-changes` answers `200` with the changes of the last 24 hours, in this object. A snapshot is in the period if it has `changed: true` and its `fetchedAt` is less than 24 hours before the time of the request. If the system does not track the id, the answer is `404`.
+
+```jsonc
+{
+  "since": "2026-09-09T12:00:00Z",         // the time of the request minus 24 hours
+  "changeCount": 3,                         // number of snapshots in the period
+  "lastChangedAt": "2026-09-10T09:01:00Z",  // fetchedAt of the newest snapshot in the period, or null
+  "fields": [                               // one entry for each field that changed in the period
+    { "field": "price", "from": "$39/mo", "to": "$29/mo", "changeCount": 2 }
+  ]
+}
+```
+
+- **R8.9a** For each field, `from` is the `from` value of the oldest change list entry of that field in the period. `to` is the `to` value of the newest entry of that field. `changeCount` is the number of entries of that field. The order of `fields` is `title`, `tagline`, `price`, `description`, `availability`.
+
 ### R9. Frontend
 
 The frontend uses React. It has no styling requirements.
 
-- **R9.1** The competitor list view has a state filter with three options: `Active`, `Paused` and `All`. The default option is `Active`.
-- **R9.1a** The view shows only the competitors that agree with the filter. `Active` shows `ACTIVE` competitors. `Paused` shows `PAUSED` competitors. `All` shows the two states.
-- **R9.1b** For each competitor the view shows `id`, `lastPolledAt` and the status text from R9.3.
+- **R9.1b** The competitor list view shows all tracked competitors. For each competitor the view shows `id`, `lastPolledAt` and the status text from R9.3.
 - **R9.2** The competitor list view shows the text `Changed in last 24h` for each competitor with `changedInLast24h: true`.
-- **R9.3** The status text of a `PAUSED` competitor is `Paused`. The status text of an `ACTIVE` competitor is from this table.
+- **R9.3** The status text of a competitor is from this table.
 
 | `lastStatus` | Text |
 | --- | --- |
@@ -359,11 +328,10 @@ The frontend uses React. It has no styling requirements.
 | `FAILED` | `Last poll failed` |
 
 - **R9.4** The competitor list view has a form to add a competitor. On `400` it shows `The id is not valid.` On `409` it shows `This competitor is already tracked.`
-- **R9.5** Each competitor in the list has a link to its timeline view and these controls.
-  - An `ACTIVE` competitor has a `Pause` control. It has no `Remove` control.
-  - A `PAUSED` competitor has a `Resume` control and a `Remove` control.
+- **R9.5** Each competitor in the list has a link to its timeline view and a `Remove` control.
 - **R9.5a** The `Remove` control asks the user to confirm. The confirmation text says that the remove also removes the history. The frontend sends the remove request only after the user confirms.
 - **R9.6** The timeline view shows the snapshots of one competitor, newest first. For each snapshot it shows `fetchedAt`, `status`, the four listing fields and the change list.
+- **R9.6a** Above the snapshots, the timeline view shows the changes of the last 24 hours from R8.9. For each field in `fields`, it shows the field name, `from → to` and the number of changes. If `changeCount` is 0, it shows `No changes in the last 24 hours.` R9.9 also requests R8.9 again.
 - **R9.7** For each snapshot, the timeline view shows the summary text from this table.
 
 | Condition | Text |
@@ -373,8 +341,7 @@ The frontend uses React. It has no styling requirements.
 | `summaryStatus` is `FAILED`, `summaryError` is `TIMEOUT` | `No summary: the AI did not answer in time.` |
 | `summaryStatus` is `FAILED`, `summaryError` is `ERROR` | `No summary: the AI request failed.` |
 | `summaryStatus` is `FAILED`, `summaryError` is `INVALID_RESPONSE` | `No summary: the AI answer was not usable.` |
-| `summaryStatus` is `CAP_REACHED` | `Daily AI limit reached. The system writes the summary when calls are available.` |
-| `summaryStatus` is `CAP_EXPIRED` | `No summary: the daily AI limit was reached and the wait time ended.` |
+| `summaryStatus` is `CAP_REACHED` | `No summary: the daily AI limit was reached.` |
 | `NOT_NEEDED`, `firstListing` is `true` | `No summary: this is the first listing.` |
 | `NOT_NEEDED`, `status` is `OK` or `NOT_LISTED`, `firstListing` is `false` | `No summary: nothing changed.` |
 | `NOT_NEEDED`, `status` is `INCOMPLETE` | `No summary: the source sent an incomplete listing.` |
@@ -382,9 +349,8 @@ The frontend uses React. It has no styling requirements.
 
 - **R9.8** The timeline view has a `Load more` control. The control requests the next page with `before` set to the oldest `fetchedAt` in the view.
 - **R9.9** The two views request their data again every 5 seconds while they are open.
-- **R9.10** For the timeline view, the request in R9.9 has no `before` parameter. Its `limit` is the number of snapshots in the view, with a minimum of 50 and a maximum of 200.
-- **R9.10a** The view replaces snapshots that have the same `id` and adds new snapshots at the top. The view keeps the older snapshots from `Load more`.
-- **R9.10b** If the view has more than 200 snapshots, R9.9 does not refresh the snapshots after the first 200.
+- **R9.10** For the timeline view, R9.9 sends one request for each page in the view. Each request has `limit` 50. The first request has no `before` parameter. In each other request, `before` is the oldest `fetchedAt` in the answer to the request before it.
+- **R9.10a** The view shows the snapshots of these answers, newest first. Thus new snapshots are at the top, and the number of pages in the view does not change. No snapshot shows two times, and no snapshot is missing. When new snapshots arrive, the oldest snapshots of the view move to the next page. `Load more` shows that page.
 
 ### R10. Operation
 
@@ -397,8 +363,6 @@ The frontend uses React. It has no styling requirements.
 | --- | --- | --- |
 | `SOURCE_BASE_URL` | `http://localhost:4002` | Address of the source. |
 | `POLL_INTERVAL_SECONDS` | `900` | Time between two polls of one competitor (R2.1). |
-| `QUIET_POLL_INTERVAL_SECONDS` | value of `POLL_INTERVAL_SECONDS` | Time between two polls of one quiet competitor (R2.1b). |
-| `QUIET_AFTER_HOURS` | `24` | Time with no change after which a competitor is a quiet competitor (R2.1a). |
 | `SOURCE_MAX_RPS` | `4` | Maximum request starts each second (R2.4). A number more than 0, for example `4.5`. The source limit is 5. |
 | `SOURCE_TIMEOUT_MS` | `10000` | Timeout of one source request. |
 | `LLM_BASE_URL` | `http://localhost:4001/v1` | Address of the LLM. The default is the mock LLM. |
@@ -406,9 +370,7 @@ The frontend uses React. It has no styling requirements.
 | `LLM_MODEL` | `mock-llm` | Model name in the LLM request. |
 | `LLM_TIMEOUT_MS` | `15000` | Timeout of one LLM call. |
 | `LLM_MAX_ATTEMPTS` | `3` | Maximum attempts for one snapshot. |
-| `LLM_BATCH_SIZE` | `1` | Maximum snapshots in one batch, from 1 to 5 (R6.8). |
 | `LLM_DAILY_CAP` | `2000` | Maximum LLM calls in one UTC day. |
-| `LLM_CAP_WAIT_HOURS` | `48` | Maximum age of a `CAP_REACHED` snapshot (R6.4b). |
 | `RETENTION_DAYS` | `90` | Age at which the system removes a snapshot. |
 
 - **R10.4a** If a configuration value is not valid, the backend prints the name of the variable and does not start.
@@ -426,8 +388,8 @@ The frontend uses React. It has no styling requirements.
 ### R11. LLM connector
 
 - **R11.1** The backend has one LLM connector module. All LLM calls go through this module.
-- **R11.2** The connector has one function. Its input is an operation name, a system text, a user text and an item count. Its output is the answer text or one error from R6.12.
-- **R11.2a** The connector does not know about batches. Summary work writes the request text and reads the answer text (R6.14 to R6.19). Summary work sends the number of snapshots in the batch as the item count.
+- **R11.2** The connector has one function. Its input is a system text and a user text. Its output is the answer text or one error from R6.12.
+- **R11.2a** The connector does not know about summaries. Summary work writes the request text and reads the answer text (R6.14, R6.18, R6.19).
 - **R11.3** Code outside the connector contains no LLM address, no key, no model name and no provider format.
 - **R11.4** The connector uses the OpenAI Chat Completions request and response format.
 - **R11.5** The connector reads the address, the key and the model from `LLM_BASE_URL`, `LLM_API_KEY` and `LLM_MODEL`. Thus a different model or a different compatible provider needs no code change.
@@ -436,18 +398,12 @@ The frontend uses React. It has no styling requirements.
 | Field | Meaning |
 | --- | --- |
 | `calledAt` | Start time of the call. |
-| `operation` | The operation name from R11.2. This build has one operation: `CHANGE_SUMMARY`. |
 | `model` | The `LLM_MODEL` value at the time of the call. |
-| `result` | `OK`, or the error from R6.12. A failure in R6.16 to R6.19 does not change this value. `null` while the call is in progress, and after R6.24. |
-| `itemCount` | The item count from R11.2. |
-| `durationMs` | Time from the start of the call to its result. |
-| `promptTokens`, `completionTokens` | The values from the `usage` object of the answer. `null` if the answer has none. |
 
-- **R11.7** The connector stores the usage record before it sends the request. It adds the result when the call ends.
+- **R11.7** The connector stores the usage record before it sends the request. It does not change the record after the call. Thus a call that does not end still counts.
 - **R11.8** When the user removes a competitor, the system keeps the usage records. Thus the daily count does not decrease.
 - **R11.9** R7.2 also applies to usage records. The time field is `calledAt`.
 - **R11.10** Automated tests use the provided mock LLM or a test double of the connector. No automated test calls a paid provider.
-- **R11.11** Tests of R6.15 to R6.19 use a test double. The test double gives a valid JSON answer, an answer with a missing entry, and an answer that is not JSON.
 
 Examples for R11.5:
 
@@ -463,29 +419,27 @@ The brief gives four production numbers. They do not agree.
 
 | Need | Limit | Result |
 | --- | --- | --- |
-| 6,000 competitors each 15 minutes is 6.7 requests each second. | The source permits 5 requests each second. | The need is larger than the limit. At the limit of 5, one full round takes 20 minutes with no retries. At 4.5 requests each second, it takes 22 minutes. |
-| A maximum of 576,000 polls each day. Each poll can be a change. | 2,000 LLM calls each day. | The cap counts attempts, not competitors. One competitor can change many times each day, and each retry is one more call. With a batch size of 1 and no retries, the cap permits 2,000 changes each day. |
+| 6,000 competitors each 15 minutes is 6.7 requests each second. | The source permits 5 requests each second. | The need is larger than the limit. At the limit of 5, one full round takes 20 minutes with no retries. At 4.5 requests each second, it takes 22 minutes. At the default of 4, it takes 25 minutes. |
+| A maximum of 576,000 polls each day. Each poll can be a change. | 2,000 LLM calls each day. | The cap counts attempts, not competitors. One competitor can change many times each day, and each retry is one more call. With one snapshot in each call and no retries, the cap permits 2,000 changes each day. |
 | The system stores each poll for 90 days. | No limit. | 6,000 × 96 × 90 is 52 million snapshots. |
 
-### Decision 1: quiet competitors have a longer poll interval
+### Decision 1: the build polls late and in order, and a longer interval for quiet competitors is the next measure
 
-- In this build: R2.1a to R2.1c. Competitors with a recent change keep the short interval. Quiet competitors use `QUIET_POLL_INTERVAL_SECONDS`.
-- Production values: `POLL_INTERVAL_SECONDS=900`, `QUIET_POLL_INTERVAL_SECONDS=1800`, `SOURCE_MAX_RPS=4.5`.
-- Example: 1,500 competitors at 15 minutes and 4,500 quiet competitors at 30 minutes is 4.2 requests each second.
-- This policy is sufficient for that mix only. If more competitors change, more competitors use the short interval, and the load increases. Then `lagSeconds` increases.
-- In this build: if the load is still too large, R2.12 applies. `GET /api/status` shows the delay as `lagSeconds`.
-- Not in this build: more than two intervals, and an interval that the user sets for one competitor.
+- In this build: one poll interval for all competitors (R2.1). If the load is too large, R2.12 applies. `GET /api/status` shows the delay as `lagSeconds`.
+- Next measure: a quiet competitor has no change in the last 24 hours. A quiet competitor gets a longer poll interval. Competitors with a recent change keep the short interval.
+- Example: 1,500 competitors at 15 minutes and 4,500 quiet competitors at 30 minutes is 1.7 + 2.5 = 4.2 requests each second. This is less than 4.5, the value of `SOURCE_MAX_RPS` for production.
+- This measure is sufficient for that mix only. If more competitors change, more competitors use the short interval, and the load increases. Then `lagSeconds` increases.
 
-### Decision 2: the change list shows the change without the LLM, and batches increase the capacity
+### Decision 2: the change list shows the change without the LLM, and batches are the next measure
 
 - In this build: each change has a change list (R5.3). If there is no summary, the user still reads the change.
-- In this build: polling does not stop at the cap (R6.11a). A `CAP_REACHED` snapshot waits a maximum of 48 hours for a later day (R6.4a, R6.4b).
-- In this build: on the later day, new changes are first. Then the `CAP_REACHED` snapshots follow, newest first (R6.6).
+- In this build: polling does not stop at the cap (R6.11a). A snapshot at the cap gets `CAP_REACHED` and keeps it (R6.11).
 - In this build: availability changes use no LLM calls (R6.2).
-- In this build: batches (R6.6). With `LLM_BATCH_SIZE=5`, 2,000 calls give a maximum of 10,000 summaries each day. The real number is smaller, because R6.7 does not wait for a full batch.
+- Next measure: batches. One LLM call summarises a maximum of 5 snapshots, and the LLM answers with JSON. Then 2,000 calls give a maximum of 10,000 summaries each day. The real number is smaller, because the system does not wait for a full batch.
 - Risk of batches: one call that fails causes a failed attempt for a maximum of 5 snapshots.
 - Risk of batches: the cap counts calls, but the cost follows the tokens. A batch of 5 costs more than a batch of 1. The daily cap does not show this cost.
-- Not in this build: use the calls for price changes first, then title changes, then text changes.
+- Next measure: a `CAP_REACHED` snapshot waits a limited time for the calls of a later day.
+- Next measure: use the calls for price changes first, then title changes, then text changes.
 
 ### Decision 3: one snapshot for each poll, with the listing text stored one time
 
@@ -497,18 +451,23 @@ The brief gives four production numbers. They do not agree.
 
 - Authentication, and more than one user.
 - More than one backend process. The rate limit (R2.4) and the due-time order (R2.3) are correct for one process only.
-- More than two poll intervals, and LLM call priority (section 4).
-- A batch size that changes automatically with the load.
+- Pause and resume of a competitor, and a state filter in the competitor list. The remove request removes a competitor and its history at once (R1.18).
+- A longer poll interval for quiet competitors, and an interval that the user sets for one competitor (section 4).
+- Batches: more than one snapshot in one LLM call, with an answer in JSON (section 4).
+- A wait for a later day for `CAP_REACHED` snapshots, and LLM call priority (section 4).
 - A connector for a provider that does not use the OpenAI Chat Completions format. Such a provider needs a second adapter behind the function in R11.2.
-- Model selection for each operation, a fallback model, and a cost calculation from the usage records.
-- A second try for `FAILED` or `CAP_EXPIRED` summaries.
+- More than one type of LLM call, model selection, and a fallback model.
+- A record of the result, the duration and the tokens of each LLM call. A cost calculation needs these values.
+- A second try for `FAILED` or `CAP_REACHED` summaries.
+- Protection of the daily cap while the LLM fails. Each failed attempt is one LLM call (R6.10). Thus an LLM that fails quickly can use the full cap in a short time.
 - Detection of a text change in uppercase and lowercase only (R4.12).
 - A rule that accepts a field as empty after many `INCOMPLETE` polls. An `INCOMPLETE` poll is always a fault.
-- History of a removed competitor. To keep the history, the user pauses the competitor (R1.10).
+- History of a removed competitor.
 - Currencies whose smallest unit is not 1/100. `amountCents` always multiplies the amount by 100.
 - Billing periods other than the four in R4.3, and prices with no period. Such a price is not a parsed price (R4.6).
 - An LLM that parses a price when R4.4 finds no parts. The design: one LLM call for each different `originalText`, a stored answer for later polls, and R4.6 if the answer is not valid. The provided source sends no such price.
-- Styling.
+- A source with a rate limit for each id. If such a source answers `429` to one competitor at each request, that competitor stays first in the order of R2.3 and delays the other competitors. The provided source has one limit for all ids.
+- A design system, themes and a dark mode. The frontend has one plain stylesheet that makes the two views easy to read.
 
 ## 6. Open questions
 

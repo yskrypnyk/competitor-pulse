@@ -1,0 +1,10 @@
+node_modules
+dist
+coverage
+pnpm-lock.yaml
+# Provided files, kept without changes.
+listing-source
+mock-llm
+# Hand-written documents.
+specs
+README.md

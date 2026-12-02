@@ -1,0 +1,26 @@
+import type { Competitor } from '../../../domain/entities';
+import type { NewCompetitor } from '../../../domain/value-objects';
+import type { CompetitorInsert, CompetitorRow } from '../knex/knex.tables';
+
+export function toCompetitor(row: CompetitorRow): Competitor {
+  return {
+    internalId: row.id,
+    publicId: row.public_id,
+    createdAt: row.created_at,
+    dueAt: row.due_at,
+    lastListingId: row.last_listing_id,
+    listed: row.listed,
+    lastPolledAt: row.last_polled_at,
+    lastStatus: row.last_status,
+    lastChangedAt: row.last_changed_at,
+  };
+}
+
+/** The row has no `id`: the database makes the internal identity. */
+export function toCompetitorInsert(competitor: NewCompetitor): CompetitorInsert {
+  return {
+    public_id: competitor.publicId,
+    created_at: competitor.createdAt,
+    due_at: competitor.dueAt,
+  };
+}

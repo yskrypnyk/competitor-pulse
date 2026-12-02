@@ -1,19 +1,17 @@
 # CompetitorPulse: plan
 
-Status: draft for review. Date: 1 Dec 2026.
-
 This file states the design of the system in `spec.md`. The requirement ids (for example `R2.4`) refer to that file.
 
 ## 1. Stack
 
 | Part | Choice | Reason |
 | --- | --- | --- |
-| Backend | Node.js 22, TypeScript (strict), NestJS 11 | The brief prefers TypeScript. NestJS has modules and dependency injection. The tests use dependency injection to replace the LLM connector, the source client and the clock. |
+| Backend | Node.js 22, TypeScript (strict), NestJS 11 | The brief prefers TypeScript. NestJS has modules and dependency injection. The tests use dependency injection to replace the LLM connector and the clock. |
 | Database | PostgreSQL 17 | A real database with transactions and row locks. |
 | Migrations | Knex 3 | The brief names Knex. One command applies all migrations. |
-| Database access | Knex query builder, no ORM | The queries are few and specific. One file holds the row types. |
+| Database access | Knex query builder, no ORM | The queries are few and specific. One file, `knex.tables.ts`, holds the table names and the row types. |
 | Configuration | `zod` schema for the environment variables | R10.4a: an invalid value stops the backend and names the variable. |
-| Backend tests | Jest, Supertest, Testcontainers (PostgreSQL) | Integration tests use a real database, not a mock of it. |
+| Backend tests | Jest, Supertest, Testcontainers (PostgreSQL) | The acceptance tests use a real database, not a mock of it. |
 | Frontend | React 19, Vite, TypeScript, React Router, TanStack Query | TanStack Query gives the 5-second refresh (R9.9) with little code. |
 | Frontend tests | Vitest, React Testing Library | Tests for the status texts and the summary texts (R9.3, R9.7). |
 | Package manager | pnpm, one workspace with `backend` and `frontend` | One lock file and one install command for the two packages. |
@@ -27,6 +25,8 @@ Alternatives that this plan does not use:
 
 ## 2. Repository layout
 
+### 2.1 Top level
+
 ```
 competitor-pulse/
   README.md
@@ -36,30 +36,113 @@ competitor-pulse/
   listing-source/        the provided source, copied without changes
   mock-llm/              the provided mock LLM, copied without changes
   backend/
-    Dockerfile
-    knexfile.ts
-    migrations/
-    src/
-      config/            environment schema (R10.4)
-      db/                Knex provider, row types
-      domain/            pure functions, no input or output
-      source/            HTTP client of the source, rate gate
-      polling/           scheduler loop, poll transaction
-      summaries/         summary worker, request text, answer parser
-      llm/               LLM connector, usage records (R11)
-      retention/         hourly cleanup (R7.2)
-      api/               controllers and DTOs (R8)
-    test/
-      fakes/             fake source server, fake LLM connector, fake clock
-      acceptance/        the tests of R10.8
   frontend/
-    Dockerfile
-    nginx.conf
-    src/
-      api/               typed client, response types
-      views/             CompetitorList, CompetitorTimeline
-      text/              status text and summary text (R9.3, R9.7)
 ```
+
+### 2.2 Backend: four layers
+
+The backend has four layers. Each layer has one folder in `backend/src`.
+
+```
+backend/src/
+  main.ts
+  app.module.ts
+  api/                        HTTP transport
+    common/                   exception filter, validation pipe
+    dto/                      request and response types of the API (R8)
+    competitor.controller.ts
+    snapshot.controller.ts
+    status.controller.ts
+    health.controller.ts
+  app/                        use cases: NestJS modules and services
+    competitor/               add, list, remove
+    polling/                  scheduler loop, poll transaction
+    summary/                  summary worker
+    retention/                hourly cleanup
+    status/                   scheduler lag, LLM calls of the day
+  domain/                     rules of the service: pure TypeScript
+    enums.ts                  all enums
+    entities.ts               competitor, snapshot, stored listing
+    value-objects.ts          price detail, change entry, poll result, summary result and the other values
+    errors.ts                 the errors that the API gives to the user
+    competitor.ts             validate-competitor-id, changed in the last 24 hours
+    retention.ts              the age limit of the retention job
+    status.ts                 the lag of the scheduler
+    interfaces/               ports: clock, LLM connector, configuration
+    listing/                  text (normalise, compare), parse-price (parse, compare), format-price
+    polling/                  classify-response (with the Retry-After time), decide-change
+    summary/                  initial-summary, build-summary-request, parse-summary-answer, next-attempt (with the UTC day)
+  infra/                      adapters to the outside
+    config/                   environment schema (R10.4)
+    data/
+      knex/                   knex module, knexfile, knex.tables.ts (table names and row types), migrations/
+        dal/                  query functions: one file for each table (competitor.ts, listing.ts, llm-usage.ts, snapshot.ts)
+      mappers/                database row to entity, and entity to row
+    source/                   HTTP client of the source, rate gate
+    llm/                      LLM connector, with the usage record of each call (R11)
+    clock/                    system clock
+    utils/                    general helpers that have no rule of the service (for example sleep)
+backend/test/
+  acceptance/                 the tests of R10.8
+  utils/
+    fakers/                   fake source server, fake LLM connector, fake clock
+    database/                 Testcontainers setup
+```
+
+Rules for the layers:
+
+| Layer | Contains | Can import from |
+| --- | --- | --- |
+| `domain` | Entities, enums, value objects, interfaces, and pure functions. No NestJS, no Knex, no `fetch`, no clock. | Nothing outside `domain`. |
+| `app` | One module and its services for each use case. Transactions and loops. | `domain` and `infra`. A service calls the query functions in `infra/data/knex/dal` directly. |
+| `infra` | The query functions of the database, and the implementation of each interface in `domain/interfaces`. | `domain`. |
+| `api` | Controllers and DTOs. No rules of the service. | `app` and `domain`. |
+
+- An ESLint rule (`no-restricted-imports` for each layer folder) fails the linter if a file breaks the "Can import from" column.
+- **Interfaces.** An interface in `domain/interfaces` is for a part that a test replaces with a fake: the clock and the LLM connector. The source client has no interface: the tests use a fake source server. One file for each interface (`clock.interface.ts`). A type that one file uses stays in that file.
+- **Database access.** There is no repository interface and no repository class. A query function has the signature `fn(services: { knex }, params)`. The `knex` value is the Knex instance or a transaction, so one transaction can call many query functions. A service injects the Knex instance and calls the functions. The acceptance tests use a real PostgreSQL, not a fake of these functions.
+- **Enums.** All enums are in `domain/enums.ts`.
+- **Small files.** A rule with logic has its own file and its own unit test. A small rule is in the file of the rule that it is next to. Each table has one file of query functions.
+- **Helpers.** A helper that has a rule of the service is a function in its `domain` folder. A helper with no rule of the service is in `infra/utils`. No other folder has a `utils` or `helpers` file.
+- **Tests.** A unit test of a rule is next to its file (`parse-price.spec.ts`). The acceptance tests (`*.int-spec.ts`) and their fakes are in `backend/test`.
+
+### 2.3 Frontend: modules
+
+The frontend has one module for each entity. Each module has the same parts: `api.ts`, `queries.ts`, `components/`, and `utils/` for functions that have logic and a test.
+
+```
+frontend/src/
+  main.tsx
+  App.tsx                     router
+  pages/                      one thin file for each route
+    CompetitorListPage.tsx
+    CompetitorTimelinePage.tsx
+  modules/
+    Competitor/
+      api.ts                  zod schemas, the types from the schemas, requests to /api/competitors
+      queries.ts              TanStack Query keys and hooks
+      components/             CompetitorList, CompetitorRow, AddCompetitorForm, RemoveCompetitorControl
+      utils/                  competitor status text (R9.3)
+      index.ts                the public surface of the module
+    Snapshot/
+      api.ts                  zod schemas, the types from the schemas, requests to /api/competitors/:id/snapshots
+      queries.ts              the timeline infinite query: pages of 50, refresh every 5 seconds (R9.8 to R9.10a)
+      components/             RecentChanges, Timeline, SnapshotCard, ChangeList, SummaryText
+      utils/                  summary text (R9.7)
+      index.ts
+  shared/
+    api/                      HTTP client (it checks each answer with a zod schema), API error type,
+                              query client and refresh interval
+    components/               components that two modules use
+    utils/                    helpers that two modules use
+```
+
+Rules for the modules:
+
+- A file outside a module imports from the module only through its `index.ts`.
+- A page has no logic. It reads the route and renders components of the modules.
+- A module has only the folders that it needs. An empty folder does not exist.
+- A unit test is next to its file (`summaryText.test.ts`).
 
 ## 3. Architecture
 
@@ -81,7 +164,7 @@ One backend process has four background loops and one HTTP API. All of them shar
 
 ### 3.1 The `domain` folder
 
-All rules that decide something are pure functions. They take values and return values. They do not read the clock, the database or the network. Thus each rule in the spec has a fast unit test.
+All rules that decide something are pure functions in the `domain` folders of section 2.2. They take values and return values. They do not read the clock, the database or the network. Thus each rule in the spec has a fast unit test.
 
 | Function | Requirement |
 | --- | --- |
@@ -91,17 +174,24 @@ All rules that decide something are pure functions. They take values and return 
 | `classifyResponse(httpResult)` gives `OK`, `INCOMPLETE`, `NOT_LISTED` or `FAILED` | R3.1, R3.2 |
 | `decideChange(lastListing, listedFlag, pollResult)` gives `changed`, the change list and the new state | R5.1 to R5.5 |
 | `initialSummary(changeList)` | R6.1 |
-| `isQuiet(createdAt, lastChangedAt, now, hours)` | R2.1a |
-| `buildSummaryRequest(batch, batchSize)` | R6.9 to R6.9b, R6.15 |
-| `parseSummaryAnswer(text, batch, batchSize)` | R6.14 to R6.19 |
+| `buildSummaryRequest(item)` | R6.9 to R6.9b |
+| `parseSummaryAnswer(text)` | R6.14, R6.18, R6.19 |
 | `nextAttempt(attempts, maxAttempts, now)` | R6.20 |
 
 ### 3.2 Polling
 
-- **Rate gate.** One object holds the earliest time of the next request. Its `acquire` method compares the current time with that time. If the current time is earlier, it sleeps and compares again. If not, it moves the time forward by `1 / SOURCE_MAX_RPS` seconds and returns (R2.4). The comparison and the move have no `await` between them.
+- **Rate gate.** One object holds the earliest time of the next request. It has two methods.
+  - `waitUntilOpen` compares the current time with that time. If the current time is earlier, it sleeps and compares again. It does not move the time.
+  - `tryAcquire` compares the current time with that time and does not sleep. If the current time is earlier, it returns `false`. If not, it moves the time forward by `1 / SOURCE_MAX_RPS` seconds and returns `true` (R2.4). The comparison and the move have no `await` between them.
 - **`429`.** The gate sets its time to the later of two values: its current value, and the current time plus the `Retry-After` time (R2.5, R2.6). Thus a later `429` cannot make an existing wait shorter.
-- **Scheduler loop.** The loop selects the due competitor with the earliest due time that has no poll in progress (R2.2, R2.3, R2.10). If no competitor is due, it sleeps 500 ms. If one is due, the loop calls `acquire` and then sends the request immediately. It does not wait for the answer (R2.9).
-- **Order of these steps.** The database query is before `acquire`, and nothing is between `acquire` and the request. Thus a `429` that arrives during the query still delays the next request.
+- **Scheduler loop.** Each pass of the loop does these steps in this order:
+  1. Call `waitUntilOpen`.
+  2. Select the due competitor with the earliest due time that has no poll in progress (R2.2, R2.3, R2.10). If no competitor is due, sleep 500 ms and start the next pass.
+  3. Call `tryAcquire`. If it returns `false`, a `429` closed the gate during the select. Then start the next pass. The next pass waits and selects again.
+  4. Send the request immediately. Do not wait for the answer (R2.9).
+- **Order of these steps.** Nothing is between `tryAcquire` and the request. This order gives two guarantees.
+  - A `429` that arrives during the select still delays the next request.
+  - After a `429` wait, the loop polls the competitor with the earliest due time first. This is often the competitor that got the `429` (R2.3).
 - **Polls in progress.** A set in memory holds the internal identities with a poll in progress. One backend process makes this sufficient. After a restart the set is empty, which is correct.
 - **Source client.** `fetch` with an `AbortSignal` timeout (R2.8). It returns a typed result: status, body text, or the error kind.
 - **Poll transaction.** One database transaction does all the writes of one poll:
@@ -115,22 +205,21 @@ The snapshot exists after this transaction. Summary work starts later and in a d
 
 ### 3.3 Summary worker
 
-One loop does one pass, then sleeps a maximum of 5 seconds (R6.3a). If the pass sent a batch, the next pass starts immediately. One pass:
+One loop does one pass, then sleeps a maximum of 5 seconds (R6.3a). If the pass made an LLM call, the next pass starts immediately. One pass:
 
-1. Set `CAP_EXPIRED` on old `CAP_REACHED` snapshots (R6.4b).
-2. Count the usage records of the current UTC day. If the count is at the cap, set `CAP_REACHED` on the ready `PENDING` snapshots and stop (R6.11).
-3. Select the batch (R6.6). Set selected `CAP_REACHED` snapshots to `PENDING` (R6.6a).
-4. Call the connector with the text from `buildSummaryRequest`.
-5. Give the answer to `parseSummaryAnswer`. For each snapshot, write `READY`, or the next retry time, or `FAILED` (R6.19, R6.20).
+1. Count the usage records of the current UTC day. If the count is at the cap, set `CAP_REACHED` on the ready `PENDING` snapshots and stop (R6.11).
+2. Select the ready `PENDING` snapshot with the earliest `fetchedAt` (R6.6). If there is none, stop.
+3. Call the connector with the text from `buildSummaryRequest`.
+4. Give the answer to `parseSummaryAnswer`. Write `READY`, or the next retry time, or `FAILED` (R6.19, R6.20).
 
-Because only this loop makes LLM calls and it makes one at a time (R6.5), the count in step 2 has no race.
+Because only this loop makes LLM calls and it makes one at a time (R6.5), the count in step 1 has no race.
 
 ### 3.4 LLM connector
 
-- One class, `LlmConnector`, with one method: `complete({ operation, system, user, itemCount })`. It returns `{ ok: true, text }` or `{ ok: false, error }` (R11.2).
-- It inserts the usage record, sends the request with `fetch` and a timeout, then updates the record (R11.7).
+- The interface `LlmConnector` is in `domain/interfaces`. Its implementation is in `infra/llm`. It has one method: `complete({ system, user })`. It returns `{ ok: true, text }` or `{ ok: false, error }` (R11.2).
+- It inserts the usage record, then sends the request with `fetch` and a timeout. It does not update the record after the call (R11.7).
 - It is the only file that reads `LLM_BASE_URL`, `LLM_API_KEY` and `LLM_MODEL` (R11.3).
-- Tests replace it with `FakeLlmConnector` through NestJS dependency injection (R11.10, R11.11).
+- Tests replace it with `FakeLlmConnector` through NestJS dependency injection (R11.10).
 
 ### 3.5 Retention job
 
@@ -143,7 +232,7 @@ Each hour, in this order (R7.2, R7.3, R11.9):
 
 ### 3.6 Clock
 
-All code gets the current time from an injected `Clock`. Tests use a fake clock. This makes the tests of the due time, the 24 hours, the UTC day and the retry time exact and fast.
+All code gets the current time from an injected `Clock`. The interface is in `domain/interfaces`. The system clock is in `infra/clock`. The fake clock is in `backend/test/utils/fakers`. Tests use a fake clock. This makes the tests of the due time, the 24 hours, the UTC day and the retry time exact and fast.
 
 ## 4. Database schema
 
@@ -155,7 +244,6 @@ Four tables. Time columns are `timestamptz`. Enum-like columns are `text` with a
 | --- | --- | --- |
 | `id` | `uuid` primary key | The internal identity (R1.20). |
 | `public_id` | `text` unique | The id that the user sends. A removed row frees it (R1.21). |
-| `state` | `text` | `ACTIVE` or `PAUSED`. |
 | `created_at` | `timestamptz` | |
 | `due_at` | `timestamptz` | The due time. |
 | `last_listing_id` | `bigint` null, refers to `listings` | The last listing. |
@@ -164,7 +252,7 @@ Four tables. Time columns are `timestamptz`. Enum-like columns are `text` with a
 
 Indexes:
 
-- `(due_at) WHERE state = 'ACTIVE'` for the scheduler.
+- `(due_at)` for the scheduler.
 - `(last_listing_id)` for step 3 of the retention job.
 
 ### `listings`
@@ -207,7 +295,7 @@ One row for each poll.
 Indexes:
 
 - `(competitor_id, fetched_at DESC)` for the timeline and its pages (R8.5, R8.6).
-- `(fetched_at) WHERE summary_status IN ('PENDING', 'CAP_REACHED')` for the summary worker. This index stays small.
+- `(fetched_at) WHERE summary_status = 'PENDING'` for the summary worker. This index stays small.
 - `(fetched_at)` for the retention job.
 - `(listing_id)` for step 3 of the retention job.
 
@@ -217,11 +305,7 @@ Indexes:
 | --- | --- |
 | `id` | `bigserial` primary key |
 | `called_at` | `timestamptz` |
-| `operation`, `model` | `text` |
-| `result` | `text` null |
-| `item_count` | `integer` |
-| `duration_ms` | `integer` null |
-| `prompt_tokens`, `completion_tokens` | `integer` null |
+| `model` | `text` |
 
 Index: `(called_at)`. It has no reference to a competitor (R11.8).
 
@@ -240,20 +324,19 @@ To use a different source or LLM, an operator sets `SOURCE_BASE_URL`, `LLM_BASE_
 
 ## 6. Tests
 
-The test of each task comes before its code.
+The test of each task comes before its code. During the build, integration tests also covered these parts: the poll transaction, the scheduler with the rate gate, and the summary worker. They also covered the retention job, the query functions and the API. The repository does not keep them. It keeps the tests in this table.
 
 | Level | Tool | What it covers |
 | --- | --- | --- |
 | Unit | Jest | Each function in `domain`. The tables in the spec (R3.1, R5.1, R6.1, R9.3, R9.7) become table-driven tests. |
-| Integration | Jest, Testcontainers, fakes | The poll transaction, the scheduler with the rate gate, the summary worker, the retention job, and the API. |
-| Acceptance | Jest, Supertest, fake source | The six tests of R10.8, from "add a competitor" to "read the timeline". |
-| Frontend | Vitest | The two text tables and the filter. |
+| Acceptance | Jest, Supertest, Testcontainers, fakes | The six tests of R10.8, from "add a competitor" to "read the timeline". |
+| Frontend | Vitest | The two text tables, the forms and the refresh. |
 | Manual check | Compose | The full system with the provided source and mock LLM, with the `/control` endpoints. |
 
 The fakes:
 
 - **Fake source.** A small HTTP server inside the test process. A test sets the next answers for each id: a listing, `404`, `429` with `Retry-After`, `500`, a delay, a body that is not JSON. It also records the start time of each request, so a test can prove R2.4.
-- **Fake LLM connector.** A test sets the next results: a text, a timeout, an error, a JSON answer with a missing entry (R11.11).
+- **Fake LLM connector.** A test sets the next results: a text, a timeout, an error, an error that the connector throws.
 - **Fake clock.** A test moves the time forward.
 
 ## 7. Build order
@@ -265,17 +348,13 @@ The fakes:
 3. `domain`: response classification and the change table.
 4. Tracking API: add, list, remove.
 5. Source client, rate gate, scheduler loop, poll transaction. Snapshots API with pages. Add `listing-source` to Compose and do the first check with the real source.
-6. LLM connector with usage records. Summary worker with batch size 1, retries, and the cap with `CAP_REACHED` as a final status. Add `mock-llm` to Compose and check with the real mock.
+6. LLM connector with usage records. Summary worker with one snapshot for each call, retries, and the cap with `CAP_REACHED` as a final status. Add `mock-llm` to Compose and check with the real mock.
 7. Retention job, `GET /api/status`.
 8. Frontend: the two views, status texts, summary texts, refresh.
 9. Compose with all six services. The six acceptance tests of R10.8 are green. README, first version.
-10. Pause and resume, the state filter, the two-step remove in the frontend.
-11. `CAP_REACHED` waits for a later day, `CAP_EXPIRED`.
-12. Quiet competitors.
-13. Batches of more than 1.
-14. README, final version. Full manual check with the `/control` endpoints.
+10. README, final version. Full manual check with the `/control` endpoints.
 
-Steps 1 to 9 give a complete system that agrees with the brief. Step 9 is the first complete milestone. Steps 10 to 13 add the other decisions one at a time.
+Steps 1 to 9 give a complete system that agrees with the brief. Spec section 5 lists the decisions that this build does not include.
 
 ## 8. Decisions in this plan that the spec left open
 

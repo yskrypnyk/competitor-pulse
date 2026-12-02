@@ -1,0 +1,27 @@
+import { SummaryStatus } from '../enums';
+
+export type NextAttempt =
+  | { readonly summaryStatus: typeof SummaryStatus.PENDING; readonly retryAt: Date }
+  | { readonly summaryStatus: typeof SummaryStatus.FAILED; readonly retryAt: null };
+
+/**
+ * Before the maximum, the snapshot waits `2 × 2^(attempt-1)` seconds from `now`.
+ * At the maximum, the summary is `FAILED`.
+ */
+export function nextAttempt(attempt: number, maxAttempts: number, now: Date): NextAttempt {
+  if (attempt >= maxAttempts) {
+    return { summaryStatus: SummaryStatus.FAILED, retryAt: null };
+  }
+  const waitSeconds = 2 * 2 ** (attempt - 1);
+  return {
+    summaryStatus: SummaryStatus.PENDING,
+    retryAt: new Date(now.getTime() + waitSeconds * 1000),
+  };
+}
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+export function utcDay(time: Date): { readonly start: Date; readonly end: Date } {
+  const start = Math.floor(time.getTime() / DAY_MS) * DAY_MS;
+  return { start: new Date(start), end: new Date(start + DAY_MS) };
+}

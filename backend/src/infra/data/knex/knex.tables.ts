@@ -1,0 +1,141 @@
+import type { Knex } from 'knex';
+import type {
+  PollError,
+  PollStatus,
+  PricePeriod,
+  SummaryError,
+  SummaryStatus,
+} from '../../../domain/enums';
+import type { ChangeEntry, PartialListing } from '../../../domain/value-objects';
+
+export const TableName = {
+  COMPETITORS: 'competitors',
+  LISTINGS: 'listings',
+  SNAPSHOTS: 'snapshots',
+  LLM_USAGE: 'llm_usage',
+} as const;
+
+export type TableName = (typeof TableName)[keyof typeof TableName];
+
+/**
+ * The row types of the four tables.
+ *
+ * How the `pg` driver gives the column types:
+ * - `timestamptz` is a `Date`.
+ * - `bigint` and `bigserial` are a `string`, because a JavaScript number cannot hold all values.
+ * - `integer` is a `number`.
+ * - `jsonb` is the parsed value. For a write, the value is JSON text (see `toJsonb`).
+ */
+
+export interface CompetitorRow {
+  id: string;
+  /** The id that the user sends. */
+  public_id: string;
+  created_at: Date;
+  due_at: Date;
+  /** The last listing. `null` is `none`. */
+  last_listing_id: string | null;
+  /** The listed flag. `null` is "not set". */
+  listed: boolean | null;
+  /** `fetched_at` of the newest snapshot. A copy for the list view. */
+  last_polled_at: Date | null;
+  /** `status` of the newest snapshot. A copy for the list view. */
+  last_status: PollStatus | null;
+  /** `fetched_at` of the newest snapshot with `changed: true`. A copy for the list view. */
+  last_changed_at: Date | null;
+}
+
+/** One version of a listing with four present fields. */
+export interface ListingRow {
+  id: string;
+  competitor_id: string;
+  title: string;
+  tagline: string;
+  description: string;
+  price_original_text: string;
+  price_amount_cents: number | null;
+  price_currency: string | null;
+  price_period: PricePeriod | null;
+  created_at: Date;
+}
+
+export interface SnapshotRow {
+  id: string;
+  competitor_id: string;
+  fetched_at: Date;
+  status: PollStatus;
+  error: PollError | null;
+  /** Set for `OK` snapshots. */
+  listing_id: string | null;
+  /** Set for `INCOMPLETE` snapshots only. */
+  partial_listing: PartialListing | null;
+  changed: boolean;
+  first_listing: boolean;
+  changes: ChangeEntry[];
+  summary: string | null;
+  summary_status: SummaryStatus;
+  summary_error: SummaryError | null;
+  summary_attempts: number;
+  summary_retry_at: Date | null;
+}
+
+export interface LlmUsageRow {
+  id: string;
+  called_at: Date;
+  model: string;
+}
+
+export type JsonbText = string;
+
+/**
+ * Makes the value for a write to a `jsonb` column.
+ * The `pg` driver sends a JavaScript array as a PostgreSQL array, which is not valid JSON.
+ */
+export function toJsonb(value: readonly ChangeEntry[] | PartialListing): JsonbText {
+  return JSON.stringify(value);
+}
+
+/** The columns that an insert must have. All other columns are optional. */
+type InsertOf<Row, Required extends keyof Row> = Pick<Row, Required> & Partial<Row>;
+
+type SnapshotJsonbColumns = 'changes' | 'partial_listing';
+
+type SnapshotWrite = Omit<SnapshotRow, SnapshotJsonbColumns> & {
+  changes: JsonbText;
+  partial_listing: JsonbText | null;
+};
+
+export type CompetitorInsert = InsertOf<CompetitorRow, 'public_id' | 'created_at' | 'due_at'>;
+export type ListingInsert = InsertOf<Omit<ListingRow, 'id'>, Exclude<keyof ListingRow, 'id'>>;
+export type SnapshotInsert = InsertOf<
+  Omit<SnapshotWrite, 'id'>,
+  | 'competitor_id'
+  | 'fetched_at'
+  | 'status'
+  | 'changed'
+  | 'first_listing'
+  | 'changes'
+  | 'summary_status'
+>;
+export type LlmUsageInsert = InsertOf<Omit<LlmUsageRow, 'id'>, 'called_at' | 'model'>;
+
+declare module 'knex/types/tables' {
+  interface Tables {
+    competitors: Knex.CompositeTableType<
+      CompetitorRow,
+      CompetitorInsert,
+      Partial<Omit<CompetitorRow, 'id'>>
+    >;
+    listings: Knex.CompositeTableType<ListingRow, ListingInsert, Partial<Omit<ListingRow, 'id'>>>;
+    snapshots: Knex.CompositeTableType<
+      SnapshotRow,
+      SnapshotInsert,
+      Partial<Omit<SnapshotWrite, 'id'>>
+    >;
+    llm_usage: Knex.CompositeTableType<
+      LlmUsageRow,
+      LlmUsageInsert,
+      Partial<Omit<LlmUsageRow, 'id'>>
+    >;
+  }
+}
